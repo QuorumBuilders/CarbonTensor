@@ -1,28 +1,22 @@
 "use client";
 
 import { useState, useEffect, useCallback, useMemo } from "react";
-import Link from "next/link";
 import { PortalShell } from "@/components/shared/PortalShell";
-import { MetricCards } from "@/components/dashboard/MetricCards";
+import { PortalBreadcrumbHeader } from "@/components/shared/PortalBreadcrumbHeader";
 import { PlotMapWrapper } from "@/components/dashboard/PlotMapWrapper";
 import { PlotsTable } from "@/components/dashboard/PlotsTable";
 import { PlotSpotlightCard } from "@/components/dashboard/PlotSpotlightCard";
 import { RegisterPlotModal } from "@/components/dashboard/RegisterPlotModal";
 import { WaterLevelChart } from "@/components/dashboard/WaterLevelChart";
 import { SensorSimulatorBar } from "@/components/dashboard/SensorSimulatorBar";
+import { PaddyHydrology3D } from "@/components/three/PaddyHydrology3D";
+import { UssdMockModal } from "@/components/farmer/UssdMockModal";
+import { Button } from "@/components/ui/button";
 import { enrichPlots, type PlotEnriched } from "@/lib/plot-utils";
 import { MOCK_PLOTS, MOCK_OBSERVATIONS } from "@/lib/mock-data";
 import { api, subscribeToObservations } from "@/lib/api/endpoints";
 import type { Plot, Observation } from "@/types";
-import {
-  MapPin,
-  Plus,
-  ShieldCheck,
-  Building2,
-  Calendar,
-  Smartphone,
-} from "lucide-react";
-import { UssdMockModal } from "@/components/farmer/UssdMockModal";
+import { IconPlus, IconDeviceMobile, IconCheck } from "@tabler/icons-react";
 
 export default function DashboardPage() {
   const [plots, setPlots] = useState<Plot[]>(MOCK_PLOTS);
@@ -32,22 +26,29 @@ export default function DashboardPage() {
   const [observations, setObservations] = useState<Observation[]>(MOCK_OBSERVATIONS);
   const [flashingPlotId, setFlashingPlotId] = useState<string | null>(null);
   const [waterLevelOverrides, setWaterLevelOverrides] = useState<Record<string, number>>({});
+  const [tableError, setTableError] = useState<string | null>(null);
+  const [isLoadingPlots, setIsLoadingPlots] = useState(false);
+  const [actionBanner, setActionBanner] = useState<string | null>(null);
 
-  useEffect(() => {
-    async function loadPlots() {
-      try {
-        const response = await api.plots.list();
-        if (response.data && response.data.length > 0) {
-          setPlots(response.data);
-        }
-      } catch {
-        // Fallback already handled in api client
+  const loadPlots = useCallback(async () => {
+    setIsLoadingPlots(true);
+    setTableError(null);
+    try {
+      const response = await api.plots.list();
+      if (response.data && response.data.length > 0) {
+        setPlots(response.data);
       }
+    } catch {
+      setTableError("Unable to retrieve plots from API. Retry or continue with local dataset.");
+    } finally {
+      setIsLoadingPlots(false);
     }
-    loadPlots();
   }, []);
 
-  // Listen for ?modal=ussd or ?view=farmer query params and custom demo events
+  useEffect(() => {
+    loadPlots();
+  }, [loadPlots]);
+
   useEffect(() => {
     const checkUssdParam = () => {
       if (typeof window !== "undefined") {
@@ -57,7 +58,6 @@ export default function DashboardPage() {
         }
       }
     };
-
     queueMicrotask(checkUssdParam);
     window.addEventListener("popstate", checkUssdParam);
     const handleOpenUssd = () => setIsUssdModalOpen(true);
@@ -69,7 +69,6 @@ export default function DashboardPage() {
     };
   }, []);
 
-  // Real-time telemetry ingestion handler
   const handleObservationCreated = useCallback((newObs: Observation) => {
     setObservations((prev) => [...prev, newObs]);
     setWaterLevelOverrides((prev) => ({
@@ -77,12 +76,9 @@ export default function DashboardPage() {
       [newObs.plot]: newObs.water_level,
     }));
     setFlashingPlotId(newObs.plot);
-    setTimeout(() => {
-      setFlashingPlotId(null);
-    }, 650);
+    setTimeout(() => setFlashingPlotId(null), 650);
   }, []);
 
-  // Subscribe to in-memory DRF mutations and custom dispatch events
   useEffect(() => {
     const unsubscribe = subscribeToObservations((newObs) => {
       handleObservationCreated(newObs);
@@ -106,7 +102,6 @@ export default function DashboardPage() {
   const baseSelectedPlot: PlotEnriched =
     enrichedPlots.find((p) => p.id === selectedPlotId) || enrichedPlots[0];
 
-  // Dynamically reflect live telemetry on the spotlight card
   const selectedPlot: PlotEnriched = useMemo(() => {
     const overridden = waterLevelOverrides[selectedPlotId];
     if (overridden === undefined) return baseSelectedPlot;
@@ -130,6 +125,7 @@ export default function DashboardPage() {
   const handlePlotRegistered = (newPlot: Plot) => {
     setPlots((prev) => [newPlot, ...prev]);
     setSelectedPlotId(newPlot.id);
+    setActionBanner(`Plot ${newPlot.id} successfully registered with Kebbi Union.`);
   };
 
   return (
@@ -137,124 +133,153 @@ export default function DashboardPage() {
       cooperativeName="Kebbi Green Rice Growers Union"
       roleBadge="Cooperative Admin"
     >
-      <div className="space-y-6">
-        {/* Union Overview Banner */}
-        <div className="bg-white border border-neutral-purple-200 rounded-2xl p-5 sm:p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary-green-50 text-primary-green-800 border border-primary-green-200">
-                <Building2 className="w-3.5 h-3.5 text-primary-green-700" />
-                <span>Union Hub • KGG-COOP-2024-NG-049</span>
-              </span>
-              <span className="inline-flex items-center gap-1 text-xs text-neutral-purple-500 font-medium">
-                <MapPin className="w-3.5 h-3.5 text-neutral-purple-400" />
-                <span>Argungu Cluster, Kebbi State, Nigeria</span>
-              </span>
-              <span className="inline-flex items-center gap-1 text-xs text-neutral-purple-500 font-mono">
-                <Calendar className="w-3.5 h-3.5 text-neutral-purple-400" />
-                <span>2026 Wet Season Cycle</span>
-              </span>
+      <div className="flex flex-col gap-6">
+        <PortalBreadcrumbHeader
+          breadcrumb="Cooperative Hub"
+          title="Kebbi Green Rice Growers Cooperative Union"
+          description="Monitor GIS parcel boundaries, inspect live Pani pipe hydrology in 3D, and manage AWD cultivation telemetry across the Argungu Rima River Basin."
+          meta="KGG-COOP-2024-NG-049 • 2026 Wet Season"
+          tabs={[
+            { label: "Spatial & Plots", href: "/dashboard", active: true },
+            { label: "MRV Verifier Audit", href: "/verifier" },
+            { label: "Finance & Payouts", href: "/finance" },
+          ]}
+          actions={
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setIsUssdModalOpen(true)}
+              >
+                <IconDeviceMobile size={15} stroke={1.5} />
+                <span>Farmer SMS (*384#)</span>
+              </Button>
+              <Button
+                variant="accent"
+                size="sm"
+                onClick={() => setIsRegisterModalOpen(true)}
+              >
+                <IconPlus size={15} stroke={1.5} />
+                <span>Enroll New Plot</span>
+              </Button>
+            </>
+          }
+        />
+
+        {/* Compact Inline Cluster Summary Strip (Replaces generic 4-card template) */}
+        <div className="rounded-card border border-border bg-card px-4 py-3 flex flex-wrap items-center justify-between gap-4 text-xs">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 font-mono tabular-nums">
+            <div>
+              <span className="text-subtle mr-1.5">Enrolled Area:</span>
+              <span className="font-medium text-foreground">3,420 ha</span>
             </div>
-
-            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-neutral-purple-900">
-              Kebbi Green Rice Growers Cooperative Union
-            </h1>
-            <p className="text-xs sm:text-sm text-neutral-purple-600 max-w-2xl">
-              Scalable Alternate Wetting and Drying (AWD) MRV verification layer. Monitoring in-situ piezometers, cross-checking Sentinel-1 SAR moisture, and distributing carbon dividends to smallholders.
-            </p>
+            <div>
+              <span className="text-subtle mr-1.5">Active Telemetry:</span>
+              <span className="font-medium text-brand">{plots.length} pilot / 380 union plots</span>
+            </div>
+            <div>
+              <span className="text-subtle mr-1.5">Avoided Methane:</span>
+              <span className="font-medium text-foreground">18,400 tCO₂e (est.)</span>
+            </div>
+            <div>
+              <span className="text-subtle mr-1.5">Farmer Pool (70%):</span>
+              <span className="font-medium text-foreground">₦84.16M (est.)</span>
+            </div>
           </div>
-
-          {/* Quick Actions */}
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <button
-              onClick={() => setIsRegisterModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-xs font-semibold text-white bg-accent-orange-500 hover:bg-accent-orange-600 active:bg-accent-orange-700 transition-colors shadow-xs"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Enroll New Plot</span>
-            </button>
-
-            <Link
-              href="/verifier"
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-xs font-semibold text-primary-green-800 bg-white hover:bg-primary-green-50 border border-neutral-purple-200 transition-colors"
-            >
-              <ShieldCheck className="w-4 h-4 text-primary-green-700" />
-              <span>MRV Verifier</span>
-            </Link>
-
-            <button
-              type="button"
-              onClick={() => setIsUssdModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg text-xs font-semibold text-primary-green-900 bg-primary-green-50 hover:bg-primary-green-100 border border-primary-green-300 transition-colors shadow-2xs"
-              title="Roadmap Feature-Phone SMS Alert (Mock)"
-            >
-              <Smartphone className="w-4 h-4 text-primary-green-700" />
-              <span>View Farmer SMS Alert</span>
-            </button>
-          </div>
+          <span className="text-[11px] font-mono text-subtle">
+            Access Bank Sandbox (Simulated)
+          </span>
         </div>
 
-        {/* Executive Metric Cards */}
-        <MetricCards />
+        {actionBanner && (
+          <div className="px-4 py-2.5 rounded-control border border-status-success-fg/25 bg-status-success-bg text-status-success-fg text-xs font-medium flex items-center justify-between gap-3">
+            <span className="inline-flex items-center gap-2">
+              <IconCheck size={15} stroke={1.5} />
+              <span>{actionBanner}</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => setActionBanner(null)}
+              className="text-[11px] font-mono underline cursor-pointer"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
 
-        {/* Interactive Field Telemetry Ingestion Simulator */}
-        <section aria-label="Field Telemetry Transmission Simulator">
-          <SensorSimulatorBar
-            activePlotId={selectedPlotId}
-            onObservationCreated={handleObservationCreated}
-          />
-        </section>
-
-        {/* Spatial Map & Spotlight Inspection 2-Column Grid */}
+        {/* Primary Surface 1: GIS Map + 3D Hydrology Cutaway + Plot Spotlight */}
         <section
-          aria-label="Spatial Paddy Monitoring and Sensor Telemetry"
-          className="grid grid-cols-1 lg:grid-cols-12 gap-6"
+          id="map"
+          aria-label="Cartographic Plot Boundaries and 3D Hydrology"
+          className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch"
         >
-          {/* Map Column (8 Cols) */}
-          <div className="lg:col-span-8 flex flex-col">
+          <div className="lg:col-span-7">
             <PlotMapWrapper
               plots={plots}
               selectedPlotId={selectedPlotId}
-              onSelectPlot={(id) => setSelectedPlotId(id)}
+              onSelectPlot={setSelectedPlotId}
             />
           </div>
 
-          {/* Inspection Spotlight Column (4 Cols) */}
-          <div className="lg:col-span-4 flex flex-col">
+          <div className="lg:col-span-5 flex flex-col gap-4">
+            <PaddyHydrology3D
+              waterLevelCm={selectedPlot.currentWaterLevel}
+              plotId={selectedPlot.id}
+              radarState={selectedPlot.currentWaterLevel > 0 ? "WET" : "DRY"}
+              interactive
+              onDepthChange={(depth) =>
+                setWaterLevelOverrides((prev) => ({
+                  ...prev,
+                  [selectedPlot.id]: depth,
+                }))
+              }
+            />
             <PlotSpotlightCard plot={selectedPlot} />
           </div>
         </section>
 
-        {/* 30-Day In-situ AWD Water-Level Time Series Chart */}
-        <section id="water-chart" aria-label="AWD Water Level Time Series Telemetry">
-          <WaterLevelChart
-            selectedPlotId={selectedPlotId}
-            onSelectPlot={(id) => setSelectedPlotId(id)}
-            observations={observations}
+        {/* Live Telemetry Simulator + 30-Day Time Series */}
+        <section id="telemetry" className="flex flex-col gap-4">
+          <SensorSimulatorBar
+            activePlotId={selectedPlotId}
+            onObservationCreated={handleObservationCreated}
           />
+          <div id="water-chart">
+            <WaterLevelChart
+              selectedPlotId={selectedPlotId}
+              onSelectPlot={setSelectedPlotId}
+              observations={observations}
+            />
+          </div>
         </section>
 
-        {/* Enrolled Plots Roster Table */}
-        <section aria-label="Enrolled Plots Ledger" id="plots">
+        {/* Primary Surface 2: Enterprise Plots Roster */}
+        <section aria-label="Enrolled Plots Roster">
           <PlotsTable
             plots={plots}
             selectedPlotId={selectedPlotId}
-            onSelectPlot={(id) => setSelectedPlotId(id)}
+            onSelectPlot={setSelectedPlotId}
             onOpenRegisterModal={() => setIsRegisterModalOpen(true)}
             flashingPlotId={flashingPlotId}
             waterLevelOverrides={waterLevelOverrides}
+            isLoading={isLoadingPlots}
+            error={tableError}
+            onRetry={loadPlots}
+            onBulkFlagPlots={(flagged) =>
+              setActionBanner(
+                `Flagged ${flagged.map((p) => p.id).join(", ")} for field verification inspection.`
+              )
+            }
           />
         </section>
       </div>
 
-      {/* Modal Dialog: Enroll Plot */}
       <RegisterPlotModal
         isOpen={isRegisterModalOpen}
         onClose={() => setIsRegisterModalOpen(false)}
         onPlotRegistered={handlePlotRegistered}
       />
 
-      {/* Modal Dialog: Farmer Feature-Phone SMS & USSD Alert (Mock) */}
       <UssdMockModal
         isOpen={isUssdModalOpen}
         onClose={() => setIsUssdModalOpen(false)}

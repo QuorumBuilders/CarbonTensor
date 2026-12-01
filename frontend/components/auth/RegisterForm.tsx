@@ -3,13 +3,11 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  IconUser,
-  IconBuildingCommunity,
-  IconAlertCircle,
-  IconArrowRight,
-} from "@tabler/icons-react";
+import { IconArrowRight } from "@tabler/icons-react";
 import { api } from "@/lib/api/endpoints";
+import { Button } from "@/components/ui/button";
+import { Field, FieldError, FieldGroup, FieldLabel, Input } from "@/components/ui/field";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 type AccountType = "farmer" | "cooperative";
 
@@ -19,7 +17,6 @@ export function RegisterForm() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Farmer State
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [farmerPhone, setFarmerPhone] = useState("");
@@ -30,13 +27,11 @@ export function RegisterForm() {
   const [farmerPassword, setFarmerPassword] = useState("");
   const [farmerConfirmPassword, setFarmerConfirmPassword] = useState("");
 
-  // Cooperative State
   const [coopName, setCoopName] = useState("");
   const [regNumber, setRegNumber] = useState("");
   const [clusterLga, setClusterLga] = useState("Argungu / Rima River Basin");
   const [contactEmail, setContactEmail] = useState("");
   const [coopPhone, setCoopPhone] = useState("");
-  const [bankAccount, setBankAccount] = useState("");
   const [coopPassword, setCoopPassword] = useState("");
   const [coopConfirmPassword, setCoopConfirmPassword] = useState("");
 
@@ -45,8 +40,12 @@ export function RegisterForm() {
     setError(null);
 
     if (accountType === "farmer") {
-      if (farmerPassword !== farmerConfirmPassword) {
-        setError("Passwords do not match.");
+      if (!firstName.trim() || !lastName.trim() || !farmerPhone.trim()) {
+        setError("Enter your legal name and mobile phone number.");
+        return;
+      }
+      if (farmerPassword !== farmerConfirmPassword || !farmerPassword) {
+        setError("Passwords must match and cannot be empty.");
         return;
       }
       setLoading(true);
@@ -56,21 +55,22 @@ export function RegisterForm() {
           first_name: firstName,
           last_name: lastName,
           phone_number: farmerPhone,
-          identity_information: {
-            id_type: idType,
-            id_number: idNumber,
-          },
+          identity_information: { id_type: idType, id_number: idNumber || "NIN-00000000" },
           password: farmerPassword,
         });
         router.push("/dashboard");
       } catch {
-        setError("Registration could not be completed. Please verify your information.");
+        setError("Registration could not be completed. Verify inputs and retry.");
       } finally {
         setLoading(false);
       }
     } else {
-      if (coopPassword !== coopConfirmPassword) {
-        setError("Passwords do not match.");
+      if (!coopName.trim() || !contactEmail.trim()) {
+        setError("Enter cooperative union name and contact email.");
+        return;
+      }
+      if (coopPassword !== coopConfirmPassword || !coopPassword) {
+        setError("Passwords must match and cannot be empty.");
         return;
       }
       setLoading(true);
@@ -94,342 +94,224 @@ export function RegisterForm() {
   };
 
   return (
-    <div className="space-y-5">
-      {/* Account Type Toggle */}
-      <div className="grid grid-cols-2 gap-1.5 p-1 bg-muted rounded-control border border-border font-mono text-xs">
-        <button
-          type="button"
-          onClick={() => {
-            setAccountType("farmer");
-            setError(null);
-          }}
-          className={`flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-control font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
-            accountType === "farmer"
-              ? "bg-card text-foreground border border-border"
-              : "text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          <IconUser size={14} stroke={1.5} className="text-brand" />
-          <span>Smallholder Farmer</span>
-        </button>
+    <div className="flex flex-col gap-5">
+      <Tabs
+        value={accountType}
+        onValueChange={(val) => {
+          setAccountType(val as AccountType);
+          setError(null);
+        }}
+      >
+        <TabsList className="grid grid-cols-2 w-full">
+          <TabsTrigger value="farmer">Smallholder Farmer</TabsTrigger>
+          <TabsTrigger value="cooperative">Cooperative Union</TabsTrigger>
+        </TabsList>
+      </Tabs>
 
-        <button
-          type="button"
-          onClick={() => {
-            setAccountType("cooperative");
-            setError(null);
-          }}
-          className={`flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-control font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
-            accountType === "cooperative"
-              ? "bg-card text-foreground border border-border"
-              : "text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          <IconBuildingCommunity size={14} stroke={1.5} className="text-brand" />
-          <span>Cooperative Union</span>
-        </button>
-      </div>
+      {error && <FieldError>{error}</FieldError>}
 
-      {/* Error Alert */}
-      {error && (
-        <div className="p-3 bg-status-error-bg text-status-error-fg border border-status-error-fg/30 rounded-control text-xs font-mono flex items-center gap-2">
-          <IconAlertCircle size={15} stroke={1.5} className="shrink-0" />
-          <span>{error}</span>
-        </div>
-      )}
-
-      {/* Main Form */}
-      <form onSubmit={handleSubmit} className="space-y-3.5">
+      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
         {accountType === "farmer" ? (
-          // ==================== Farmer Form Fields ====================
-          <>
+          <FieldGroup>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <label className="block text-xs font-mono font-medium text-foreground">
-                  First Name
-                </label>
-                <input
-                  type="text"
-                  required
+              <Field>
+                <FieldLabel htmlFor="reg-first-name">Legal Name (First)</FieldLabel>
+                <Input
+                  id="reg-first-name"
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
-                  placeholder="Aminu"
-                  className="w-full h-9 px-3 text-sm rounded-control border border-border bg-background text-foreground placeholder:text-muted-foreground/50 focus-visible:outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand transition-colors duration-150"
+                  placeholder="Usman"
                 />
-              </div>
-              <div className="space-y-1">
-                <label className="block text-xs font-mono font-medium text-foreground">
-                  Last Name
-                </label>
-                <input
-                  type="text"
-                  required
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="reg-last-name">Last Name</FieldLabel>
+                <Input
+                  id="reg-last-name"
                   value={lastName}
                   onChange={(e) => setLastName(e.target.value)}
                   placeholder="Bello"
-                  className="w-full h-9 px-3 text-sm rounded-control border border-border bg-background text-foreground placeholder:text-muted-foreground/50 focus-visible:outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand transition-colors duration-150"
                 />
-              </div>
+              </Field>
             </div>
 
-            <div className="space-y-1">
-              <label className="block text-xs font-mono font-medium text-foreground">
-                Mobile Phone (For USSD *384# &amp; SMS)
-              </label>
-              <input
-                type="tel"
-                required
-                value={farmerPhone}
-                onChange={(e) => setFarmerPhone(e.target.value)}
-                placeholder="+234 802 345 6789"
-                className="w-full h-9 px-3 text-sm rounded-control border border-border bg-background text-foreground placeholder:text-muted-foreground/50 focus-visible:outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand transition-colors duration-150 font-mono"
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Field>
+                <FieldLabel htmlFor="reg-phone">Mobile Phone (+234)</FieldLabel>
+                <Input
+                  id="reg-phone"
+                  value={farmerPhone}
+                  onChange={(e) => setFarmerPhone(e.target.value)}
+                  placeholder="+234 803 000 0000"
+                  className="font-mono"
+                />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="reg-area">Estimated Area (ha)</FieldLabel>
+                <Input
+                  id="reg-area"
+                  type="number"
+                  step="0.1"
+                  value={plotArea}
+                  onChange={(e) => setPlotArea(e.target.value)}
+                  className="font-mono tabular-nums"
+                />
+              </Field>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="space-y-1">
-                <label className="block text-xs font-mono font-medium text-foreground">
-                  ID Type
-                </label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Field>
+                <FieldLabel htmlFor="reg-id-type">Identity Type</FieldLabel>
                 <select
+                  id="reg-id-type"
                   value={idType}
                   onChange={(e) => setIdType(e.target.value as "NIN" | "VOTER_ID")}
-                  className="w-full h-9 px-2 text-sm rounded-control border border-border bg-background text-foreground focus-visible:outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand transition-colors duration-150 font-mono"
+                  className="h-9 w-full rounded-control border border-border bg-card px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                 >
                   <option value="NIN">NIN</option>
                   <option value="VOTER_ID">Voter ID</option>
                 </select>
-              </div>
-              <div className="sm:col-span-2 space-y-1">
-                <label className="block text-xs font-mono font-medium text-foreground">
-                  Identity Number (as on Bank Account)
-                </label>
-                <input
-                  type="text"
-                  required
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="reg-id-number">Identity Number</FieldLabel>
+                <Input
+                  id="reg-id-number"
                   value={idNumber}
                   onChange={(e) => setIdNumber(e.target.value)}
-                  placeholder="23489102931"
-                  className="w-full h-9 px-3 text-sm rounded-control border border-border bg-background text-foreground placeholder:text-muted-foreground/50 focus-visible:outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand transition-colors duration-150 font-mono"
+                  placeholder="NIN-1234567890"
+                  className="font-mono"
                 />
-              </div>
+              </Field>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <label className="block text-xs font-mono font-medium text-foreground">
-                  Cooperative Affiliation
-                </label>
-                <select
-                  value={coopAffiliation}
-                  onChange={(e) => setCoopAffiliation(e.target.value)}
-                  className="w-full h-9 px-2 text-xs rounded-control border border-border bg-background text-foreground focus-visible:outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand transition-colors duration-150 font-mono"
-                >
-                  <option value="Kebbi Green Rice Growers Union">Kebbi Green Rice Union</option>
-                  <option value="Argungu Rima River Basin Cluster">Argungu Rima Cluster</option>
-                  <option value="RIFAN Kebbi State Chapter">RIFAN Kebbi Chapter</option>
-                </select>
-              </div>
-              <div className="space-y-1">
-                <label className="block text-xs font-mono font-medium text-foreground">
-                  Plot Area Estimate (ha)
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={plotArea}
-                  onChange={(e) => setPlotArea(e.target.value)}
-                  placeholder="1.5"
-                  className="w-full h-9 px-3 text-sm rounded-control border border-border bg-background text-foreground placeholder:text-muted-foreground/50 focus-visible:outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand transition-colors duration-150 font-mono tabular-nums"
-                />
-              </div>
-            </div>
+            <Field>
+              <FieldLabel htmlFor="reg-coop-affil">Local Cooperative Union</FieldLabel>
+              <Input
+                id="reg-coop-affil"
+                value={coopAffiliation}
+                onChange={(e) => setCoopAffiliation(e.target.value)}
+              />
+            </Field>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <label className="block text-xs font-mono font-medium text-foreground">
-                  Password
-                </label>
-                <input
+              <Field>
+                <FieldLabel htmlFor="reg-farmer-pw">Password</FieldLabel>
+                <Input
+                  id="reg-farmer-pw"
                   type="password"
-                  required
                   value={farmerPassword}
                   onChange={(e) => setFarmerPassword(e.target.value)}
-                  placeholder="••••••••••••"
-                  className="w-full h-9 px-3 text-sm rounded-control border border-border bg-background text-foreground placeholder:text-muted-foreground/50 focus-visible:outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand transition-colors duration-150 font-mono"
                 />
-              </div>
-              <div className="space-y-1">
-                <label className="block text-xs font-mono font-medium text-foreground">
-                  Confirm Password
-                </label>
-                <input
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="reg-farmer-pw2">Confirm Password</FieldLabel>
+                <Input
+                  id="reg-farmer-pw2"
                   type="password"
-                  required
                   value={farmerConfirmPassword}
                   onChange={(e) => setFarmerConfirmPassword(e.target.value)}
-                  placeholder="••••••••••••"
-                  className="w-full h-9 px-3 text-sm rounded-control border border-border bg-background text-foreground placeholder:text-muted-foreground/50 focus-visible:outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand transition-colors duration-150 font-mono"
                 />
-              </div>
+              </Field>
             </div>
-          </>
+          </FieldGroup>
         ) : (
-          // ==================== Cooperative Form Fields ====================
-          <>
-            <div className="space-y-1">
-              <label className="block text-xs font-mono font-medium text-foreground">
-                Cooperative Union Name
-              </label>
-              <input
-                type="text"
-                required
+          <FieldGroup>
+            <Field>
+              <FieldLabel htmlFor="reg-coop-name">Cooperative Name</FieldLabel>
+              <Input
+                id="reg-coop-name"
                 value={coopName}
                 onChange={(e) => setCoopName(e.target.value)}
-                placeholder="Kebbi Green Rice Growers Cooperative Union"
-                className="w-full h-9 px-3 text-sm rounded-control border border-border bg-background text-foreground placeholder:text-muted-foreground/50 focus-visible:outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand transition-colors duration-150"
+                placeholder="Kebbi Green Rice Growers Union"
               />
-            </div>
+            </Field>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <label className="block text-xs font-mono font-medium text-foreground">
-                  Registration Number (CAC / Ministry)
-                </label>
-                <input
-                  type="text"
-                  required
+              <Field>
+                <FieldLabel htmlFor="reg-coop-num">Ministry / CAC Registration No.</FieldLabel>
+                <Input
+                  id="reg-coop-num"
                   value={regNumber}
                   onChange={(e) => setRegNumber(e.target.value)}
-                  placeholder="KGG-COOP-2024-NG-049"
-                  className="w-full h-9 px-3 text-sm rounded-control border border-border bg-background text-foreground placeholder:text-muted-foreground/50 focus-visible:outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand transition-colors duration-150 font-mono"
+                  placeholder="KGG-COOP-2026-049"
+                  className="font-mono"
                 />
-              </div>
-              <div className="space-y-1">
-                <label className="block text-xs font-mono font-medium text-foreground">
-                  Operating Cluster &amp; LGA
-                </label>
-                <input
-                  type="text"
-                  required
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="reg-coop-cluster">River Basin &amp; LGA</FieldLabel>
+                <Input
+                  id="reg-coop-cluster"
                   value={clusterLga}
                   onChange={(e) => setClusterLga(e.target.value)}
-                  placeholder="Argungu / Rima River Basin"
-                  className="w-full h-9 px-3 text-sm rounded-control border border-border bg-background text-foreground placeholder:text-muted-foreground/50 focus-visible:outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand transition-colors duration-150"
                 />
-              </div>
+              </Field>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <label className="block text-xs font-mono font-medium text-foreground">
-                  Official Contact Email
-                </label>
-                <input
+              <Field>
+                <FieldLabel htmlFor="reg-coop-email">Admin Email</FieldLabel>
+                <Input
+                  id="reg-coop-email"
                   type="email"
-                  required
                   value={contactEmail}
                   onChange={(e) => setContactEmail(e.target.value)}
                   placeholder="admin@kebbigreenrice.org"
-                  className="w-full h-9 px-3 text-sm rounded-control border border-border bg-background text-foreground placeholder:text-muted-foreground/50 focus-visible:outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand transition-colors duration-150 font-mono"
                 />
-              </div>
-              <div className="space-y-1">
-                <label className="block text-xs font-mono font-medium text-foreground">
-                  Primary Phone
-                </label>
-                <input
-                  type="tel"
-                  required
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="reg-coop-phone">Admin Phone</FieldLabel>
+                <Input
+                  id="reg-coop-phone"
                   value={coopPhone}
                   onChange={(e) => setCoopPhone(e.target.value)}
                   placeholder="+234 803 123 4567"
-                  className="w-full h-9 px-3 text-sm rounded-control border border-border bg-background text-foreground placeholder:text-muted-foreground/50 focus-visible:outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand transition-colors duration-150 font-mono"
+                  className="font-mono"
                 />
-              </div>
-            </div>
-
-            <div className="space-y-1">
-              <label className="block text-xs font-mono font-medium text-foreground">
-                Access Bank Settlement Account Number
-              </label>
-              <input
-                type="text"
-                required
-                value={bankAccount}
-                onChange={(e) => setBankAccount(e.target.value)}
-                placeholder="0123456789 (Access Bank NGN)"
-                className="w-full h-9 px-3 text-sm rounded-control border border-border bg-background text-foreground placeholder:text-muted-foreground/50 focus-visible:outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand transition-colors duration-150 font-mono tabular-nums"
-              />
+              </Field>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <label className="block text-xs font-mono font-medium text-foreground">
-                  Password
-                </label>
-                <input
+              <Field>
+                <FieldLabel htmlFor="reg-coop-pw">Password</FieldLabel>
+                <Input
+                  id="reg-coop-pw"
                   type="password"
-                  required
                   value={coopPassword}
                   onChange={(e) => setCoopPassword(e.target.value)}
-                  placeholder="••••••••••••"
-                  className="w-full h-9 px-3 text-sm rounded-control border border-border bg-background text-foreground placeholder:text-muted-foreground/50 focus-visible:outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand transition-colors duration-150 font-mono"
                 />
-              </div>
-              <div className="space-y-1">
-                <label className="block text-xs font-mono font-medium text-foreground">
-                  Confirm Password
-                </label>
-                <input
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="reg-coop-pw2">Confirm Password</FieldLabel>
+                <Input
+                  id="reg-coop-pw2"
                   type="password"
-                  required
                   value={coopConfirmPassword}
                   onChange={(e) => setCoopConfirmPassword(e.target.value)}
-                  placeholder="••••••••••••"
-                  className="w-full h-9 px-3 text-sm rounded-control border border-border bg-background text-foreground placeholder:text-muted-foreground/50 focus-visible:outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand transition-colors duration-150 font-mono"
                 />
-              </div>
+              </Field>
             </div>
-          </>
+          </FieldGroup>
         )}
 
-        {/* Consent Line */}
-        <p className="text-[11px] font-mono text-subtle leading-relaxed pt-1">
-          By continuing, you agree to CarbonTensor AWD telemetry monitoring and cooperative dividend rules.
-        </p>
-
-        {/* Submit Button */}
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full h-10 px-4 rounded-control text-sm font-medium text-brand-foreground bg-brand hover:bg-brand-hover active:bg-brand disabled:opacity-50 transition-colors duration-150 flex items-center justify-center gap-2 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-        >
+        <Button type="submit" variant="primary" size="lg" disabled={loading} className="w-full">
           <span>
             {loading
-              ? "Submitting Application..."
+              ? "Submitting..."
               : accountType === "farmer"
               ? "Submit Farmer Registration"
               : "Submit Cooperative Application"}
           </span>
           <IconArrowRight
-            size={16}
+            size={15}
             stroke={1.5}
-            className="group-hover:translate-x-0.5 transition-transform duration-150"
+            className="group-hover:translate-x-1 transition-transform duration-fast"
           />
-        </button>
+        </Button>
 
-        {/* Switch to Login */}
-        <div className="pt-3 border-t border-border text-center">
-          <p className="text-xs font-mono text-muted-foreground">
-            Already registered on CarbonTensor?{" "}
-            <Link
-              href="/auth/login"
-              className="text-brand font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded-control"
-            >
-              Sign In to Portal
-            </Link>
-          </p>
+        <div className="pt-2 border-t border-border text-center text-xs text-muted-foreground">
+          Already enrolled?{" "}
+          <Link href="/auth/login" className="text-brand font-medium hover:underline">
+            Sign in to portal
+          </Link>
         </div>
       </form>
     </div>

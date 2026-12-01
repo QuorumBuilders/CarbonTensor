@@ -1,126 +1,105 @@
 import {
-  IconUsers,
-  IconScale,
   IconAlertTriangle,
   IconCircleCheck,
-  IconBuildingCommunity,
+  IconDroplet,
+  IconArrowDown,
+  IconRefresh,
 } from "@tabler/icons-react";
 
 export function ProblemSection() {
+  const awdCycle = [
+    {
+      step: "01",
+      title: "Shallow Flood (+5.0 cm)",
+      detail: "Supports early rice establishment and weed control.",
+      icon: IconDroplet,
+    },
+    {
+      step: "02",
+      title: "Aerobic Drawdown (-15.0 cm)",
+      detail: "Pani pipe confirms root oxygenation, halting anaerobic methane.",
+      icon: IconArrowDown,
+    },
+    {
+      step: "03",
+      title: "Timed Re-Flood (+5.0 cm)",
+      detail: "Automated schedule prevents crop stress and cuts diesel pumping.",
+      icon: IconRefresh,
+    },
+  ];
+
   return (
     <section
       id="problem"
-      className="py-16 sm:py-20 lg:py-24 bg-card border-b border-border"
+      className="py-16 sm:py-20 bg-card border-b border-border"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
-        {/* Section Header */}
-        <div className="max-w-3xl space-y-3">
-          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-pill bg-muted text-xs font-mono font-medium text-foreground border border-border">
-            <IconScale size={14} stroke={1.5} className="text-accent" />
-            <span>Aggregation Economics</span>
-          </div>
-
-          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-medium tracking-tight text-foreground leading-[1.2]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-12">
+        <div className="max-w-3xl flex flex-col gap-3">
+          <h2 className="text-2xl sm:text-3xl font-medium tracking-tight text-foreground leading-[1.2]">
             Cooperative aggregation makes smallholder audits financially viable.
           </h2>
-
-          <p className="text-base sm:text-lg font-normal text-muted-foreground leading-relaxed">
-            The typical rice parcel in Northern Nigeria is 1 to 2 hectares. High individual verification and legal costs make standalone certification impossible without cooperative pooling.
+          <p className="text-base font-normal text-muted-foreground leading-relaxed">
+            Typical rice parcels in Northern Nigeria span 1 to 2 hectares. Standalone VVB verification costs lock individual growers out until parcels are pooled under union governance.
           </p>
         </div>
 
-        {/* Aggregation Economics Comparison Grid */}
-        <div className="mt-12 grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8 items-stretch">
-          
-          {/* Card 1: Standalone 1-2 ha Smallholder (Fails Threshold) */}
-          <div className="rounded-card border border-border bg-background p-6 sm:p-7 flex flex-col justify-between space-y-6">
-            <div className="space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-border">
-                <span className="text-xs font-mono font-medium uppercase tracking-wider text-status-error-fg">
-                  Standalone Smallholder Model
-                </span>
-                <span className="px-2 py-0.5 rounded-pill text-[10px] font-mono font-medium bg-status-error-bg text-status-error-fg border border-border">
-                  PROHIBITIVE AUDIT COST
-                </span>
+        {/* Flat Hairline Comparison (No card-in-card clutter) */}
+        <div className="grid grid-cols-1 md:grid-cols-2 border border-border rounded-card bg-background divide-y md:divide-y-0 md:divide-x divide-border">
+          <div className="p-6 sm:p-7 flex flex-col justify-between gap-5">
+            <div className="flex flex-col gap-3">
+              <div className="flex items-center justify-between pb-3 border-b border-border text-xs font-mono">
+                <span className="text-status-error-fg uppercase">Standalone Smallholder</span>
+                <span className="text-status-error-fg">Locked Out</span>
               </div>
-
-              <div className="space-y-2">
-                <div className="text-lg font-medium text-foreground">
-                  Individual parcels cannot absorb registry fees
-                </div>
-                <p className="text-sm font-normal text-muted-foreground leading-relaxed">
-                  Third-party verification site visits by accredited VVBs, legal boundary validation, and registry issuance fees routinely cost thousands of dollars per farm—far exceeding the carbon revenue of a 1-hectare paddy.
-                </p>
-              </div>
-
-              <div className="space-y-2 pt-2 text-xs font-mono">
-                <div className="p-2.5 rounded-control bg-card border border-border flex items-center justify-between">
-                  <span className="text-muted-foreground">Individual Farm Size:</span>
-                  <span className="tabular-nums font-medium text-foreground">1.0 – 2.0 ha</span>
-                </div>
-                <div className="p-2.5 rounded-control bg-card border border-border flex items-center justify-between">
-                  <span className="text-muted-foreground">Standalone Audit Visit:</span>
-                  <span className="font-medium text-status-error-fg">$3,000 – $8,000 / farm</span>
-                </div>
-                <div className="p-2.5 rounded-control bg-card border border-border flex items-center justify-between">
-                  <span className="text-muted-foreground">Economic Feasibility:</span>
-                  <span className="font-medium text-status-error-fg">Deficit (Locked Out)</span>
-                </div>
-              </div>
+              <h3 className="text-lg font-medium text-foreground">
+                Individual parcels cannot absorb registry fees
+              </h3>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                Independent VVB site visits and boundary legal checks cost thousands of dollars per audit—exceeding seasonal carbon proceeds for a 1.5 ha paddy.
+              </p>
             </div>
-
-            <div className="pt-3 border-t border-border flex items-center gap-2 text-xs text-subtle font-mono">
-              <IconAlertTriangle size={15} stroke={1.5} className="text-status-error-fg shrink-0" />
-              <span>Farmers bear drainage labor with zero dividend eligibility.</span>
+            <div className="pt-3 border-t border-border flex items-center gap-2 text-xs font-mono text-status-error-fg">
+              <IconAlertTriangle size={15} stroke={1.5} className="shrink-0" />
+              <span>$3,000–$8,000 standalone audit barrier per farm</span>
             </div>
           </div>
 
-          {/* Card 2: Cooperative Union Aggregation (CarbonTensor Model) */}
-          <div className="rounded-card border border-brand/40 bg-brand-muted/20 p-6 sm:p-7 flex flex-col justify-between space-y-6">
-            <div className="space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-border">
-                <span className="text-xs font-mono font-medium uppercase tracking-wider text-brand">
-                  CarbonTensor Cooperative Cohort
-                </span>
-                <span className="px-2 py-0.5 rounded-pill text-[10px] font-mono font-medium bg-status-success-bg text-status-success-fg border border-border">
-                  REGISTRY-SCALE POOLING
-                </span>
+          <div className="p-6 sm:p-7 flex flex-col justify-between gap-5 bg-brand-muted/20">
+            <div className="flex flex-col gap-3">
+              <div className="flex items-center justify-between pb-3 border-b border-border text-xs font-mono">
+                <span className="text-brand uppercase">Cooperative Cohort Pooling</span>
+                <span className="text-brand">Kebbi Union</span>
               </div>
-
-              <div className="space-y-2">
-                <div className="text-lg font-medium text-foreground">
-                  Bundling contiguous plots into an institutional audit pool
-                </div>
-                <p className="text-sm font-normal text-muted-foreground leading-relaxed">
-                  By aggregating hundreds of smallholders under existing cooperative unions like RIFAN, verification costs are distributed across thousands of hectares. Stationary IoT sensors and satellite radar provide verifiable group evidence.
-                </p>
-              </div>
-
-              <div className="space-y-2 pt-2 text-xs font-mono">
-                <div className="p-2.5 rounded-control bg-card border border-border flex items-center justify-between">
-                  <span className="text-muted-foreground">Union Aggregated Scale:</span>
-                  <span className="tabular-nums font-medium text-brand">380 Plots • 3,420 ha (est.)</span>
-                </div>
-                <div className="p-2.5 rounded-control bg-card border border-border flex items-center justify-between">
-                  <span className="text-muted-foreground">MRV Verification Audit:</span>
-                  <span className="font-medium text-foreground">Single Pooled Cohort Audit</span>
-                </div>
-                <div className="p-2.5 rounded-control bg-card border border-border flex items-center justify-between">
-                  <span className="text-muted-foreground">Direct Farmer Dividend:</span>
-                  <span className="tabular-nums font-medium text-brand">70% Bank Settlement (NGN)</span>
-                </div>
-              </div>
+              <h3 className="text-lg font-medium text-foreground">
+                Shared telemetry and unified audit dossiers
+              </h3>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                Aggregating 380 plots across 3,420 ha amortizes MRV verification across the entire union while preserving plot-level water accountability.
+              </p>
             </div>
-
-            <div className="pt-3 border-t border-border flex items-center gap-2 text-xs text-brand font-mono">
-              <IconCircleCheck size={15} stroke={1.5} className="text-brand shrink-0" />
-              <span>Full compliance with Article 6 and UNFCCC AMS-III.H rules.</span>
+            <div className="pt-3 border-t border-border flex items-center gap-2 text-xs font-mono text-brand">
+              <IconCircleCheck size={15} stroke={1.5} className="shrink-0" />
+              <span>70% of verified net proceeds pass directly to farmers</span>
             </div>
           </div>
-
         </div>
 
+        {/* 3-Step AWD Agronomic Strip */}
+        <div className="grid grid-cols-1 md:grid-cols-3 border border-border rounded-card divide-y md:divide-y-0 md:divide-x divide-border bg-card">
+          {awdCycle.map((item) => {
+            const Icon = item.icon;
+            return (
+              <div key={item.step} className="p-5 flex flex-col gap-2">
+                <div className="flex items-center justify-between text-xs font-mono text-subtle">
+                  <span>STEP {item.step}</span>
+                  <Icon size={15} stroke={1.5} className="text-brand" />
+                </div>
+                <div className="text-sm font-medium text-foreground">{item.title}</div>
+                <p className="text-xs text-muted-foreground leading-relaxed">{item.detail}</p>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </section>
   );

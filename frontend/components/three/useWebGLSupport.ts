@@ -1,39 +1,48 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+
+const noopSubscribe = () => () => {};
+
+let cachedWebGLSupport: boolean | null = null;
+
+function getWebGLSnapshot(): boolean {
+  if (cachedWebGLSupport !== null) return cachedWebGLSupport;
+  if (typeof document === "undefined") return false;
+  try {
+    const canvas = document.createElement("canvas");
+    const gl =
+      canvas.getContext("webgl2", { powerPreference: "low-power" }) ||
+      canvas.getContext("webgl", { powerPreference: "low-power" });
+    cachedWebGLSupport = Boolean(gl);
+  } catch {
+    cachedWebGLSupport = false;
+  }
+  return cachedWebGLSupport;
+}
 
 export function useWebGLSupport(): boolean {
-  const [supported, setSupported] = useState(false);
+  return useSyncExternalStore(noopSubscribe, getWebGLSnapshot, () => false);
+}
 
-  useEffect(() => {
-    try {
-      const canvas = document.createElement("canvas");
-      const gl =
-        canvas.getContext("webgl2", { powerPreference: "low-power" }) ||
-        canvas.getContext("webgl", { powerPreference: "low-power" });
-      setSupported(Boolean(gl));
-    } catch {
-      setSupported(false);
-    }
-  }, []);
+function subscribeReducedMotion(callback: () => void): () => void {
+  if (typeof window === "undefined" || !window.matchMedia) return () => {};
+  const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+  mq.addEventListener("change", callback);
+  return () => mq.removeEventListener("change", callback);
+}
 
-  return supported;
+function getReducedMotionSnapshot(): boolean {
+  if (typeof window === "undefined" || !window.matchMedia) return false;
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
 export function usePrefersReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(false);
-
-  useEffect(() => {
-    if (typeof window === "undefined" || !window.matchMedia) return;
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReduced(mq.matches);
-
-    const onChange = (e: MediaQueryListEvent) => setReduced(e.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, []);
-
-  return reduced;
+  return useSyncExternalStore(
+    subscribeReducedMotion,
+    getReducedMotionSnapshot,
+    () => false
+  );
 }
 
 export function useElementInViewport(

@@ -36,6 +36,7 @@ function WaterColumn({
 }) {
   const columnRef = useRef<THREE.Mesh>(null);
   const surfaceRef = useRef<THREE.Mesh>(null);
+  const shaderRef = useRef<THREE.ShaderMaterial>(null);
   const currentY = useRef<number>(cmToWorldY(targetCm));
   const invalidate = useThree((state) => state.invalidate);
 
@@ -47,49 +48,14 @@ function WaterColumn({
       ? palette.errorFg
       : palette.brand;
 
-  const surfaceMaterial = useMemo(
-    () =>
-      new THREE.ShaderMaterial({
-        transparent: true,
-        uniforms: {
-          uTime: { value: 0 },
-          uColor: { value: new THREE.Color(waterHex) },
-          uReduced: { value: reducedMotion ? 1.0 : 0.0 },
-        },
-        vertexShader: /* glsl */ `
-          uniform float uTime;
-          uniform float uReduced;
-          varying vec2 vUv;
-          void main() {
-            vUv = uv;
-            vec3 pos = position;
-            if (uReduced < 0.5) {
-              pos.z += sin(pos.x * 5.0 + uTime * 2.0) * 0.012
-                     + cos(pos.y * 4.0 + uTime * 1.6) * 0.012;
-            }
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
-          }
-        `,
-        fragmentShader: /* glsl */ `
-          uniform vec3 uColor;
-          varying vec2 vUv;
-          void main() {
-            float ring = smoothstep(0.08, 0.22, length(vUv - 0.5));
-            vec3 tint = mix(uColor * 1.15, uColor, ring);
-            gl_FragColor = vec4(tint, 0.52);
-            #include <tonemapping_fragment>
-            #include <colorspace_fragment>
-          }
-        `,
-      }),
+  const uniforms = useMemo(
+    () => ({
+      uTime: { value: 0 },
+      uColor: { value: new THREE.Color(waterHex) },
+      uReduced: { value: reducedMotion ? 1.0 : 0.0 },
+    }),
     [waterHex, reducedMotion]
   );
-
-  useEffect(() => {
-    return () => {
-      surfaceMaterial.dispose();
-    };
-  }, [surfaceMaterial]);
 
   useEffect(() => {
     invalidate();
@@ -119,8 +85,8 @@ function WaterColumn({
       surfaceRef.current.position.y = floorY + height;
     }
 
-    if (!reducedMotion && isActive) {
-      surfaceMaterial.uniforms.uTime.value = state.clock.elapsedTime;
+    if (!reducedMotion && isActive && shaderRef.current) {
+      shaderRef.current.uniforms.uTime.value = state.clock.elapsedTime;
       if (settling) {
         invalidate();
       }
@@ -142,9 +108,38 @@ function WaterColumn({
         ref={surfaceRef}
         position={[0, cmToWorldY(targetCm), 0]}
         rotation-x={-Math.PI / 2}
-        material={surfaceMaterial}
       >
         <planeGeometry args={[2.16, 1.46, 20, 14]} />
+        <shaderMaterial
+          ref={shaderRef}
+          transparent
+          uniforms={uniforms}
+          vertexShader={/* glsl */ `
+            uniform float uTime;
+            uniform float uReduced;
+            varying vec2 vUv;
+            void main() {
+              vUv = uv;
+              vec3 pos = position;
+              if (uReduced < 0.5) {
+                pos.z += sin(pos.x * 5.0 + uTime * 2.0) * 0.012
+                       + cos(pos.y * 4.0 + uTime * 1.6) * 0.012;
+              }
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+            }
+          `}
+          fragmentShader={/* glsl */ `
+            uniform vec3 uColor;
+            varying vec2 vUv;
+            void main() {
+              float ring = smoothstep(0.08, 0.22, length(vUv - 0.5));
+              vec3 tint = mix(uColor * 1.15, uColor, ring);
+              gl_FragColor = vec4(tint, 0.52);
+              #include <tonemapping_fragment>
+              #include <colorspace_fragment>
+            }
+          `}
+        />
       </mesh>
     </group>
   );
@@ -324,3 +319,4 @@ export function PaddyHydrologyScene({
     </Canvas>
   );
 }
+

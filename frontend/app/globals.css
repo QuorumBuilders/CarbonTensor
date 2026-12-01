@@ -2,6 +2,9 @@
 @config "../tailwind.config.ts";
 
 :root {
+  --font-google-sans: "Google Sans";
+  --font-google-sans-code: "Google Sans Code";
+
   /* Row 1: Surfaces */
   --background: #F8F7FA;
   --foreground: #161321;

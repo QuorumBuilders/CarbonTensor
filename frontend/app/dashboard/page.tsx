@@ -46,8 +46,21 @@ export default function DashboardPage() {
   }, []);
 
   useEffect(() => {
-    loadPlots();
-  }, [loadPlots]);
+    let active = true;
+    api.plots
+      .list()
+      .then((response) => {
+        if (active && response.data && response.data.length > 0) {
+          setPlots(response.data);
+        }
+      })
+      .catch(() => {
+        // Fallback already handled in api client
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     const checkUssdParam = () => {

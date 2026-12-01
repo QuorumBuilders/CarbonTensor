@@ -1,6 +1,5 @@
 import {
   IconDroplet,
-  IconDropletOff,
   IconPlant,
   IconFlame,
   IconCircleCheck,

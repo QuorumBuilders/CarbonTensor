@@ -120,7 +120,11 @@ export function LoginForm() {
         </div>
       </div>
 
-      {error && <FieldError>{error}</FieldError>}
+      {error && (
+        <div className="animate-view-enter">
+          <FieldError>{error}</FieldError>
+        </div>
+      )}
 
       <FieldGroup>
         <Field invalid={Boolean(error && !email.includes("@"))}>
@@ -151,7 +155,7 @@ export function LoginForm() {
               type="button"
               onClick={() => setShowPassword(!showPassword)}
               aria-label={showPassword ? "Hide password" : "Show password"}
-              className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground cursor-pointer"
+              className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground transition-brand cursor-pointer"
             >
               {showPassword ? (
                 <IconEyeOff size={15} stroke={1.5} />
@@ -173,7 +177,7 @@ export function LoginForm() {
         <span>Keep me signed in for 30 days</span>
       </label>
 
-      <Button type="submit" variant="primary" size="lg" disabled={loading} className="w-full">
+      <Button type="submit" variant="primary" size="lg" disabled={loading} className="group w-full">
         <span>{loading ? "Signing In..." : "Sign In to Portal"}</span>
         <IconArrowRight
           size={15}

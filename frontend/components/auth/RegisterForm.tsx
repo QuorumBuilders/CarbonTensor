@@ -108,191 +108,197 @@ export function RegisterForm() {
         </TabsList>
       </Tabs>
 
-      {error && <FieldError>{error}</FieldError>}
+      {error && (
+        <div className="animate-view-enter">
+          <FieldError>{error}</FieldError>
+        </div>
+      )}
 
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
-        {accountType === "farmer" ? (
-          <FieldGroup>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Field>
-                <FieldLabel htmlFor="reg-first-name">Legal Name (First)</FieldLabel>
-                <Input
-                  id="reg-first-name"
-                  value={firstName}
-                  onChange={(e) => setFirstName(e.target.value)}
-                  placeholder="Usman"
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="reg-last-name">Last Name</FieldLabel>
-                <Input
-                  id="reg-last-name"
-                  value={lastName}
-                  onChange={(e) => setLastName(e.target.value)}
-                  placeholder="Bello"
-                />
-              </Field>
-            </div>
+        <div key={accountType} className="animate-view-enter">
+          {accountType === "farmer" ? (
+            <FieldGroup>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <Field>
+                  <FieldLabel htmlFor="reg-first-name">Legal Name (First)</FieldLabel>
+                  <Input
+                    id="reg-first-name"
+                    value={firstName}
+                    onChange={(e) => setFirstName(e.target.value)}
+                    placeholder="Usman"
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="reg-last-name">Last Name</FieldLabel>
+                  <Input
+                    id="reg-last-name"
+                    value={lastName}
+                    onChange={(e) => setLastName(e.target.value)}
+                    placeholder="Bello"
+                  />
+                </Field>
+              </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Field>
-                <FieldLabel htmlFor="reg-phone">Mobile Phone (+234)</FieldLabel>
-                <Input
-                  id="reg-phone"
-                  value={farmerPhone}
-                  onChange={(e) => setFarmerPhone(e.target.value)}
-                  placeholder="+234 803 000 0000"
-                  className="font-mono"
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="reg-area">Estimated Area (ha)</FieldLabel>
-                <Input
-                  id="reg-area"
-                  type="number"
-                  step="0.1"
-                  value={plotArea}
-                  onChange={(e) => setPlotArea(e.target.value)}
-                  className="font-mono tabular-nums"
-                />
-              </Field>
-            </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <Field>
+                  <FieldLabel htmlFor="reg-phone">Mobile Phone (+234)</FieldLabel>
+                  <Input
+                    id="reg-phone"
+                    value={farmerPhone}
+                    onChange={(e) => setFarmerPhone(e.target.value)}
+                    placeholder="+234 803 000 0000"
+                    className="font-mono"
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="reg-area">Estimated Area (ha)</FieldLabel>
+                  <Input
+                    id="reg-area"
+                    type="number"
+                    step="0.1"
+                    value={plotArea}
+                    onChange={(e) => setPlotArea(e.target.value)}
+                    className="font-mono tabular-nums"
+                  />
+                </Field>
+              </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Field>
-                <FieldLabel htmlFor="reg-id-type">Identity Type</FieldLabel>
-                <select
-                  id="reg-id-type"
-                  value={idType}
-                  onChange={(e) => setIdType(e.target.value as "NIN" | "VOTER_ID")}
-                  className="h-9 w-full rounded-control border border-border bg-card px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-                >
-                  <option value="NIN">NIN</option>
-                  <option value="VOTER_ID">Voter ID</option>
-                </select>
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="reg-id-number">Identity Number</FieldLabel>
-                <Input
-                  id="reg-id-number"
-                  value={idNumber}
-                  onChange={(e) => setIdNumber(e.target.value)}
-                  placeholder="NIN-1234567890"
-                  className="font-mono"
-                />
-              </Field>
-            </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <Field>
+                  <FieldLabel htmlFor="reg-id-type">Identity Type</FieldLabel>
+                  <select
+                    id="reg-id-type"
+                    value={idType}
+                    onChange={(e) => setIdType(e.target.value as "NIN" | "VOTER_ID")}
+                    className="h-9 w-full rounded-control border border-border bg-card px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                  >
+                    <option value="NIN">NIN</option>
+                    <option value="VOTER_ID">Voter ID</option>
+                  </select>
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="reg-id-number">Identity Number</FieldLabel>
+                  <Input
+                    id="reg-id-number"
+                    value={idNumber}
+                    onChange={(e) => setIdNumber(e.target.value)}
+                    placeholder="NIN-1234567890"
+                    className="font-mono"
+                  />
+                </Field>
+              </div>
 
-            <Field>
-              <FieldLabel htmlFor="reg-coop-affil">Local Cooperative Union</FieldLabel>
-              <Input
-                id="reg-coop-affil"
-                value={coopAffiliation}
-                onChange={(e) => setCoopAffiliation(e.target.value)}
-              />
-            </Field>
+              <Field>
+                <FieldLabel htmlFor="reg-coop-affil">Local Cooperative Union</FieldLabel>
+                <Input
+                  id="reg-coop-affil"
+                  value={coopAffiliation}
+                  onChange={(e) => setCoopAffiliation(e.target.value)}
+                />
+              </Field>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <Field>
+                  <FieldLabel htmlFor="reg-farmer-pw">Password</FieldLabel>
+                  <Input
+                    id="reg-farmer-pw"
+                    type="password"
+                    value={farmerPassword}
+                    onChange={(e) => setFarmerPassword(e.target.value)}
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="reg-farmer-pw2">Confirm Password</FieldLabel>
+                  <Input
+                    id="reg-farmer-pw2"
+                    type="password"
+                    value={farmerConfirmPassword}
+                    onChange={(e) => setFarmerConfirmPassword(e.target.value)}
+                  />
+                </Field>
+              </div>
+            </FieldGroup>
+          ) : (
+            <FieldGroup>
               <Field>
-                <FieldLabel htmlFor="reg-farmer-pw">Password</FieldLabel>
+                <FieldLabel htmlFor="reg-coop-name">Cooperative Name</FieldLabel>
                 <Input
-                  id="reg-farmer-pw"
-                  type="password"
-                  value={farmerPassword}
-                  onChange={(e) => setFarmerPassword(e.target.value)}
+                  id="reg-coop-name"
+                  value={coopName}
+                  onChange={(e) => setCoopName(e.target.value)}
+                  placeholder="Kebbi Green Rice Growers Union"
                 />
               </Field>
-              <Field>
-                <FieldLabel htmlFor="reg-farmer-pw2">Confirm Password</FieldLabel>
-                <Input
-                  id="reg-farmer-pw2"
-                  type="password"
-                  value={farmerConfirmPassword}
-                  onChange={(e) => setFarmerConfirmPassword(e.target.value)}
-                />
-              </Field>
-            </div>
-          </FieldGroup>
-        ) : (
-          <FieldGroup>
-            <Field>
-              <FieldLabel htmlFor="reg-coop-name">Cooperative Name</FieldLabel>
-              <Input
-                id="reg-coop-name"
-                value={coopName}
-                onChange={(e) => setCoopName(e.target.value)}
-                placeholder="Kebbi Green Rice Growers Union"
-              />
-            </Field>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Field>
-                <FieldLabel htmlFor="reg-coop-num">Ministry / CAC Registration No.</FieldLabel>
-                <Input
-                  id="reg-coop-num"
-                  value={regNumber}
-                  onChange={(e) => setRegNumber(e.target.value)}
-                  placeholder="KGG-COOP-2026-049"
-                  className="font-mono"
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="reg-coop-cluster">River Basin &amp; LGA</FieldLabel>
-                <Input
-                  id="reg-coop-cluster"
-                  value={clusterLga}
-                  onChange={(e) => setClusterLga(e.target.value)}
-                />
-              </Field>
-            </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <Field>
+                  <FieldLabel htmlFor="reg-coop-num">Ministry / CAC Registration No.</FieldLabel>
+                  <Input
+                    id="reg-coop-num"
+                    value={regNumber}
+                    onChange={(e) => setRegNumber(e.target.value)}
+                    placeholder="KGG-COOP-2026-049"
+                    className="font-mono"
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="reg-coop-cluster">River Basin &amp; LGA</FieldLabel>
+                  <Input
+                    id="reg-coop-cluster"
+                    value={clusterLga}
+                    onChange={(e) => setClusterLga(e.target.value)}
+                  />
+                </Field>
+              </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Field>
-                <FieldLabel htmlFor="reg-coop-email">Admin Email</FieldLabel>
-                <Input
-                  id="reg-coop-email"
-                  type="email"
-                  value={contactEmail}
-                  onChange={(e) => setContactEmail(e.target.value)}
-                  placeholder="admin@kebbigreenrice.org"
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="reg-coop-phone">Admin Phone</FieldLabel>
-                <Input
-                  id="reg-coop-phone"
-                  value={coopPhone}
-                  onChange={(e) => setCoopPhone(e.target.value)}
-                  placeholder="+234 803 123 4567"
-                  className="font-mono"
-                />
-              </Field>
-            </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <Field>
+                  <FieldLabel htmlFor="reg-coop-email">Admin Email</FieldLabel>
+                  <Input
+                    id="reg-coop-email"
+                    type="email"
+                    value={contactEmail}
+                    onChange={(e) => setContactEmail(e.target.value)}
+                    placeholder="admin@kebbigreenrice.org"
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="reg-coop-phone">Admin Phone</FieldLabel>
+                  <Input
+                    id="reg-coop-phone"
+                    value={coopPhone}
+                    onChange={(e) => setCoopPhone(e.target.value)}
+                    placeholder="+234 803 123 4567"
+                    className="font-mono"
+                  />
+                </Field>
+              </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Field>
-                <FieldLabel htmlFor="reg-coop-pw">Password</FieldLabel>
-                <Input
-                  id="reg-coop-pw"
-                  type="password"
-                  value={coopPassword}
-                  onChange={(e) => setCoopPassword(e.target.value)}
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="reg-coop-pw2">Confirm Password</FieldLabel>
-                <Input
-                  id="reg-coop-pw2"
-                  type="password"
-                  value={coopConfirmPassword}
-                  onChange={(e) => setCoopConfirmPassword(e.target.value)}
-                />
-              </Field>
-            </div>
-          </FieldGroup>
-        )}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <Field>
+                  <FieldLabel htmlFor="reg-coop-pw">Password</FieldLabel>
+                  <Input
+                    id="reg-coop-pw"
+                    type="password"
+                    value={coopPassword}
+                    onChange={(e) => setCoopPassword(e.target.value)}
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="reg-coop-pw2">Confirm Password</FieldLabel>
+                  <Input
+                    id="reg-coop-pw2"
+                    type="password"
+                    value={coopConfirmPassword}
+                    onChange={(e) => setCoopConfirmPassword(e.target.value)}
+                  />
+                </Field>
+              </div>
+            </FieldGroup>
+          )}
+        </div>
 
-        <Button type="submit" variant="primary" size="lg" disabled={loading} className="w-full">
+        <Button type="submit" variant="primary" size="lg" disabled={loading} className="group w-full">
           <span>
             {loading
               ? "Submitting..."

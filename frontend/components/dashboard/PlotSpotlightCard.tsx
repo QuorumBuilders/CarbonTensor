@@ -12,21 +12,22 @@ import {
   IconClock,
 } from "@tabler/icons-react";
 import { Badge } from "@/components/ui/badge";
+import { AnimatedNumber } from "@/components/motion/MotionPrimitives";
 
 interface PlotSpotlightCardProps {
   plot: PlotEnriched;
 }
 
 export function PlotSpotlightCard({ plot }: PlotSpotlightCardProps) {
-  const estimatedAvoidedMethane = (plot.calculated_area * 5.2).toFixed(1);
-  const estimatedDividendNgn = Math.round(plot.calculated_area * 78000).toLocaleString();
+  const estimatedAvoidedMethane = Number((plot.calculated_area * 5.2).toFixed(1));
+  const estimatedDividendNgn = Math.round(plot.calculated_area * 78000);
 
   // Map [-25, +10] cm to [0%, 100%]
   const clamped = Math.max(-25, Math.min(10, plot.currentWaterLevel));
   const fillPct = Math.round(((clamped + 25) / 35) * 100);
 
   return (
-    <div className="bg-card border border-border rounded-card p-5 flex flex-col justify-between gap-4">
+    <div className="bg-card border border-border rounded-card p-5 flex flex-col justify-between gap-4 transition-brand">
       <div className="flex flex-col gap-4">
         <div className="flex items-start justify-between gap-2 pb-3 border-b border-border">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -64,8 +65,11 @@ export function PlotSpotlightCard({ plot }: PlotSpotlightCardProps) {
           <div className="bg-background rounded-control p-3 border border-border flex items-center justify-between gap-3">
             <div>
               <div className="text-2xl font-medium font-mono tabular-nums text-foreground">
-                {plot.currentWaterLevel > 0 ? "+" : ""}
-                {plot.currentWaterLevel.toFixed(1)}{" "}
+                <AnimatedNumber
+                  value={plot.currentWaterLevel}
+                  decimals={1}
+                  signed
+                />{" "}
                 <span className="text-sm font-normal text-muted-foreground">cm</span>
               </div>
               <p className="text-xs text-muted-foreground mt-0.5">{plot.waterStatusText}</p>
@@ -102,18 +106,25 @@ export function PlotSpotlightCard({ plot }: PlotSpotlightCardProps) {
       <div className="pt-3 border-t border-border flex flex-col gap-2.5 text-xs">
         <div className="flex items-center justify-between font-mono">
           <span className="text-muted-foreground">Avoided Methane:</span>
-          <span className="font-medium text-foreground tabular-nums">
-            {estimatedAvoidedMethane} tCO₂e (est.)
-          </span>
+          <AnimatedNumber
+            value={estimatedAvoidedMethane}
+            decimals={1}
+            suffix=" tCO₂e (est.)"
+            className="font-medium text-foreground"
+          />
         </div>
         <div className="flex items-center justify-between font-mono">
           <span className="text-muted-foreground inline-flex items-center gap-1">
             <IconCoins size={13} stroke={1.5} className="text-accent" />
             <span>Est. Farmer Share (70%):</span>
           </span>
-          <span className="font-medium text-foreground tabular-nums">
-            ₦{estimatedDividendNgn}
-          </span>
+          <AnimatedNumber
+            value={estimatedDividendNgn}
+            decimals={0}
+            localeString
+            prefix="₦"
+            className="font-medium text-foreground"
+          />
         </div>
 
         <Link

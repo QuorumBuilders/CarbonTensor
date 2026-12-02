@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import {
   IconLeaf,
@@ -7,6 +10,7 @@ import {
   IconSatellite,
   IconDeviceMobile,
 } from "@tabler/icons-react";
+import { cn } from "@/lib/utils";
 
 interface AuthLayoutProps {
   children: React.ReactNode;
@@ -14,32 +18,55 @@ interface AuthLayoutProps {
   subtitle: string;
 }
 
+const ROLES = [
+  {
+    title: "Cooperative Admin",
+    detail: "Enroll GIS rice plots, monitor 30-day piezometer telemetry, and manage cohort rosters.",
+    icon: IconBuildingCommunity,
+  },
+  {
+    title: "Independent Verifier (VVB)",
+    detail: "Audit flagged telemetry anomalies against Sentinel-1 SAR passes and export JSON/CSV dossiers.",
+    icon: IconSatellite,
+  },
+  {
+    title: "Smallholder Farmer",
+    detail: "Receive AWD drainage schedules via SMS/USSD (*384*22#) and 70% dividend pass-through.",
+    icon: IconDeviceMobile,
+  },
+];
+
 export function AuthLayout({ children, title, subtitle }: AuthLayoutProps) {
-  const roles = [
-    {
-      title: "Cooperative Admin",
-      detail: "Enroll GIS rice plots, monitor 30-day piezometer telemetry, and manage cohort rosters.",
-      icon: IconBuildingCommunity,
-    },
-    {
-      title: "Independent Verifier (VVB)",
-      detail: "Audit flagged telemetry anomalies against Sentinel-1 SAR passes and export JSON/CSV dossiers.",
-      icon: IconSatellite,
-    },
-    {
-      title: "Smallholder Farmer",
-      detail: "Receive AWD drainage schedules via SMS/USSD (*384*22#) and 70% dividend pass-through.",
-      icon: IconDeviceMobile,
-    },
-  ];
+  const [activeRoleIndex, setActiveRoleIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+
+  useEffect(() => {
+    if (paused) return;
+    if (
+      typeof window !== "undefined" &&
+      window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+
+    const timer = window.setInterval(() => {
+      setActiveRoleIndex((prev) => (prev + 1) % ROLES.length);
+    }, 4500);
+    return () => window.clearInterval(timer);
+  }, [paused]);
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-background text-foreground">
       {/* Left Architectural MRV Context Rail */}
-      <aside className="hidden lg:flex lg:w-[44%] bg-chrome text-brand-foreground p-10 xl:p-14 flex-col justify-between border-r border-border">
-        <div className="flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2.5">
-            <div className="size-8 rounded-control bg-brand flex items-center justify-center text-brand-foreground border border-brand-foreground/20">
+      <aside
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+        className="hidden lg:flex lg:w-[44%] bg-chrome text-brand-foreground p-10 xl:p-14 flex-col justify-between border-r border-border"
+      >
+        <div className="flex items-center justify-between animate-hero-item">
+          <Link href="/" className="group flex items-center gap-2.5">
+            <div className="size-8 rounded-control bg-brand flex items-center justify-center text-brand-foreground border border-brand-foreground/20 transition-transform duration-fast group-hover:scale-105">
               <IconLeaf size={17} stroke={1.5} />
             </div>
             <span className="font-medium text-base tracking-tight">CarbonTensor</span>
@@ -49,7 +76,10 @@ export function AuthLayout({ children, title, subtitle }: AuthLayoutProps) {
           </span>
         </div>
 
-        <div className="flex flex-col gap-6 max-w-md">
+        <div
+          className="flex flex-col gap-6 max-w-md animate-hero-item"
+          style={{ "--enter-delay": "80ms" } as CSSProperties}
+        >
           <div className="flex flex-col gap-2">
             <div className="text-xs font-mono uppercase tracking-wider text-brand-muted">
               KGG-COOP-2024-NG-049 • Argungu Basin
@@ -60,20 +90,38 @@ export function AuthLayout({ children, title, subtitle }: AuthLayoutProps) {
           </div>
 
           <div className="border-t border-brand-foreground/15 divide-y divide-brand-foreground/15">
-            {roles.map((r) => {
+            {ROLES.map((r, idx) => {
               const Icon = r.icon;
+              const isHighlighted = idx === activeRoleIndex;
               return (
-                <div key={r.title} className="py-4 flex items-start gap-3">
-                  <div className="size-8 rounded-control bg-brand/70 border border-brand-foreground/15 flex items-center justify-center shrink-0 mt-0.5">
+                <button
+                  key={r.title}
+                  type="button"
+                  onClick={() => setActiveRoleIndex(idx)}
+                  className={cn(
+                    "w-full text-left py-4 px-2 -mx-2 rounded-control flex items-start gap-3 transition-brand cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-muted",
+                    isHighlighted
+                      ? "bg-brand/45 opacity-100"
+                      : "opacity-75 hover:opacity-100 hover:bg-brand/25"
+                  )}
+                >
+                  <div
+                    className={cn(
+                      "size-8 rounded-control border flex items-center justify-center shrink-0 mt-0.5 transition-brand",
+                      isHighlighted
+                        ? "bg-brand border-brand-foreground/40 text-brand-foreground"
+                        : "bg-brand/50 border-brand-foreground/15 text-brand-foreground/85"
+                    )}
+                  >
                     <Icon size={16} stroke={1.5} />
                   </div>
                   <div className="flex flex-col gap-0.5">
                     <div className="text-sm font-medium">{r.title}</div>
-                    <p className="text-xs text-brand-foreground/75 leading-relaxed">
+                    <p className="text-xs text-brand-foreground/80 leading-relaxed">
                       {r.detail}
                     </p>
                   </div>
-                </div>
+                </button>
               );
             })}
           </div>
@@ -102,14 +150,18 @@ export function AuthLayout({ children, title, subtitle }: AuthLayoutProps) {
 
           <Link
             href="/"
-            className="ml-auto inline-flex items-center gap-1.5 text-xs font-mono font-medium text-muted-foreground hover:text-foreground transition-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded-control"
+            className="group ml-auto inline-flex items-center gap-1.5 text-xs font-mono font-medium text-muted-foreground hover:text-foreground transition-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded-control"
           >
-            <IconArrowLeft size={14} stroke={1.5} />
+            <IconArrowLeft
+              size={14}
+              stroke={1.5}
+              className="group-hover:-translate-x-0.5 transition-transform duration-fast"
+            />
             <span>Return to Landing</span>
           </Link>
         </div>
 
-        <div className="py-8 max-w-lg w-full mx-auto flex flex-col gap-6">
+        <div className="py-8 max-w-lg w-full mx-auto flex flex-col gap-6 animate-hero-item">
           <div className="flex flex-col gap-1.5">
             <h1 className="text-2xl sm:text-3xl font-medium tracking-tight text-foreground leading-[1.2]">
               {title}

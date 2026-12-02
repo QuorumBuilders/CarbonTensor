@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { IconUsers, IconBuildingCommunity, IconShieldCheck, IconChartPie } from "@tabler/icons-react";
 import { Badge } from "@/components/ui/badge";
+import { AnimatedNumber, ScaleBar } from "@/components/motion/MotionPrimitives";
 import { cn } from "@/lib/utils";
 
 interface SplitVisualizerProps {
@@ -14,15 +15,8 @@ interface SplitVisualizerProps {
 export function SplitVisualizer({
   totalUsd = 10000,
   totalNgn = 16000000,
-  isTriggered = false,
 }: SplitVisualizerProps) {
-  const [mounted, setMounted] = useState(false);
   const [activeSegment, setActiveSegment] = useState<"all" | "farmer" | "coop" | "platform">("all");
-
-  useEffect(() => {
-    const timer = setTimeout(() => setMounted(true), 40);
-    return () => clearTimeout(timer);
-  }, [isTriggered]);
 
   const farmerUsd = totalUsd * 0.7;
   const farmerNgn = totalNgn * 0.7;
@@ -50,17 +44,14 @@ export function SplitVisualizer({
         <Badge status="SANDBOX_NOTICE" label="Proposed Allocation (est.)" />
       </div>
 
-      <div className="h-11 w-full bg-background rounded-control overflow-hidden p-1 border border-border flex gap-1">
+      <ScaleBar className="h-11 w-full bg-background rounded-control overflow-hidden p-1 border border-border flex gap-1">
         <div
           onMouseEnter={() => setActiveSegment("farmer")}
           onMouseLeave={() => setActiveSegment("all")}
-          style={{
-            width: mounted ? "70%" : "0%",
-            transition: "width 450ms var(--ease-out), opacity 150ms var(--ease-out)",
-          }}
+          style={{ width: "70%" }}
           className={cn(
-            "h-full rounded-control bg-brand text-brand-foreground flex items-center justify-between px-3 cursor-pointer select-none",
-            activeSegment !== "all" && activeSegment !== "farmer" && "opacity-60"
+            "h-full rounded-control bg-brand text-brand-foreground flex items-center justify-between px-3 cursor-pointer select-none transition-brand",
+            activeSegment !== "all" && activeSegment !== "farmer" && "opacity-55"
           )}
         >
           <span className="text-xs font-medium truncate inline-flex items-center gap-1.5">
@@ -73,13 +64,10 @@ export function SplitVisualizer({
         <div
           onMouseEnter={() => setActiveSegment("coop")}
           onMouseLeave={() => setActiveSegment("all")}
-          style={{
-            width: mounted ? "15%" : "0%",
-            transition: "width 450ms var(--ease-out) 50ms, opacity 150ms var(--ease-out)",
-          }}
+          style={{ width: "15%" }}
           className={cn(
-            "h-full rounded-control bg-brand-hover text-brand-foreground flex items-center justify-between px-2 cursor-pointer select-none",
-            activeSegment !== "all" && activeSegment !== "coop" && "opacity-60"
+            "h-full rounded-control bg-brand-hover text-brand-foreground flex items-center justify-between px-2 cursor-pointer select-none transition-brand",
+            activeSegment !== "all" && activeSegment !== "coop" && "opacity-55"
           )}
         >
           <span className="text-xs font-medium truncate inline-flex items-center gap-1">
@@ -92,13 +80,10 @@ export function SplitVisualizer({
         <div
           onMouseEnter={() => setActiveSegment("platform")}
           onMouseLeave={() => setActiveSegment("all")}
-          style={{
-            width: mounted ? "15%" : "0%",
-            transition: "width 450ms var(--ease-out) 100ms, opacity 150ms var(--ease-out)",
-          }}
+          style={{ width: "15%" }}
           className={cn(
-            "h-full rounded-control bg-brand-muted text-brand border border-brand/25 flex items-center justify-between px-2 cursor-pointer select-none",
-            activeSegment !== "all" && activeSegment !== "platform" && "opacity-60"
+            "h-full rounded-control bg-brand-muted text-brand border border-brand/25 flex items-center justify-between px-2 cursor-pointer select-none transition-brand",
+            activeSegment !== "all" && activeSegment !== "platform" && "opacity-55"
           )}
         >
           <span className="text-xs font-medium truncate inline-flex items-center gap-1">
@@ -107,35 +92,65 @@ export function SplitVisualizer({
           </span>
           <span className="font-mono text-xs font-medium tabular-nums">15%</span>
         </div>
-      </div>
+      </ScaleBar>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs font-mono">
-        <div className="p-3.5 rounded-control bg-background border border-border flex flex-col gap-1">
+        <div className="p-3.5 rounded-control bg-background border border-border flex flex-col gap-1 transition-brand hover:border-brand/40">
           <span className="text-muted-foreground">70% Smallholder Pool</span>
-          <span className="text-base font-medium text-foreground tabular-nums">
-            ${farmerUsd.toLocaleString()} USD
-          </span>
-          <span className="text-[11px] text-subtle tabular-nums">
-            ≈ ₦{farmerNgn.toLocaleString()} (est.)
-          </span>
+          <AnimatedNumber
+            value={farmerUsd}
+            decimals={0}
+            localeString
+            prefix="$"
+            suffix=" USD"
+            className="text-base font-medium text-foreground"
+          />
+          <AnimatedNumber
+            value={farmerNgn}
+            decimals={0}
+            localeString
+            prefix="≈ ₦"
+            suffix=" (est.)"
+            className="text-[11px] text-subtle"
+          />
         </div>
-        <div className="p-3.5 rounded-control bg-background border border-border flex flex-col gap-1">
+        <div className="p-3.5 rounded-control bg-background border border-border flex flex-col gap-1 transition-brand hover:border-brand/40">
           <span className="text-muted-foreground">15% Cooperative Fund</span>
-          <span className="text-base font-medium text-foreground tabular-nums">
-            ${coopUsd.toLocaleString()} USD
-          </span>
-          <span className="text-[11px] text-subtle tabular-nums">
-            ≈ ₦{coopNgn.toLocaleString()} (est.)
-          </span>
+          <AnimatedNumber
+            value={coopUsd}
+            decimals={0}
+            localeString
+            prefix="$"
+            suffix=" USD"
+            className="text-base font-medium text-foreground"
+          />
+          <AnimatedNumber
+            value={coopNgn}
+            decimals={0}
+            localeString
+            prefix="≈ ₦"
+            suffix=" (est.)"
+            className="text-[11px] text-subtle"
+          />
         </div>
-        <div className="p-3.5 rounded-control bg-background border border-border flex flex-col gap-1">
+        <div className="p-3.5 rounded-control bg-background border border-border flex flex-col gap-1 transition-brand hover:border-brand/40">
           <span className="text-muted-foreground">15% MRV Platform</span>
-          <span className="text-base font-medium text-foreground tabular-nums">
-            ${platformUsd.toLocaleString()} USD
-          </span>
-          <span className="text-[11px] text-subtle tabular-nums">
-            ≈ ₦{platformNgn.toLocaleString()} (est.)
-          </span>
+          <AnimatedNumber
+            value={platformUsd}
+            decimals={0}
+            localeString
+            prefix="$"
+            suffix=" USD"
+            className="text-base font-medium text-foreground"
+          />
+          <AnimatedNumber
+            value={platformNgn}
+            decimals={0}
+            localeString
+            prefix="≈ ₦"
+            suffix=" (est.)"
+            className="text-[11px] text-subtle"
+          />
         </div>
       </div>
     </div>

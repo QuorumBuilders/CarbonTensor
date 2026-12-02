@@ -3,47 +3,29 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { PortalShell } from "@/components/shared/PortalShell";
-import { VerifierMetricCards } from "@/components/verifier/VerifierMetricCards";
+import { PortalBreadcrumbHeader } from "@/components/shared/PortalBreadcrumbHeader";
 import { EvidencePackageCard } from "@/components/verifier/EvidencePackageCard";
 import { EvidencePreviewModal } from "@/components/verifier/EvidencePreviewModal";
 import { AnomalyQueueTable } from "@/components/verifier/AnomalyQueueTable";
 import { SatelliteCrossCheckCard } from "@/components/verifier/SatelliteCrossCheckCard";
 import { ExportEvidenceModal } from "@/components/verifier/ExportEvidenceModal";
-import {
-  ShieldCheck,
-  Building2,
-  Calendar,
-  FileCheck,
-  Coins,
-  Satellite,
-  ArrowRight,
-  Download,
-} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { IconDownload, IconCoins, IconFileCheck, IconSatellite } from "@tabler/icons-react";
 
 export default function VerifierPortalPage() {
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
 
   useEffect(() => {
-    const handleOpenAuditPack = () => {
-      setIsExportModalOpen(true);
-    };
-    const handleOpenEvidencePreview = () => {
-      setIsPreviewModalOpen(true);
-    };
+    const handleOpenAuditPack = () => setIsExportModalOpen(true);
+    const handleOpenEvidencePreview = () => setIsPreviewModalOpen(true);
 
     window.addEventListener("carbontensor:open-audit-pack", handleOpenAuditPack);
-    window.addEventListener(
-      "carbontensor:open-evidence-preview",
-      handleOpenEvidencePreview
-    );
+    window.addEventListener("carbontensor:open-evidence-preview", handleOpenEvidencePreview);
 
     return () => {
       window.removeEventListener("carbontensor:open-audit-pack", handleOpenAuditPack);
-      window.removeEventListener(
-        "carbontensor:open-evidence-preview",
-        handleOpenEvidencePreview
-      );
+      window.removeEventListener("carbontensor:open-evidence-preview", handleOpenEvidencePreview);
     };
   }, []);
 
@@ -52,104 +34,92 @@ export default function VerifierPortalPage() {
       roleBadge="Field Verifier"
       cooperativeName="Kebbi Green Rice Growers Union"
     >
-      <div className="space-y-6">
-        {/* Verifier Portal Header Banner */}
-        <div className="bg-white border border-[#E2DFEA] rounded-2xl p-5 sm:p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary-green-50 text-[#0B4D25] border border-primary-green-200">
-                <ShieldCheck className="w-3.5 h-3.5 text-primary-green-700" />
-                <span>Auditor Portal • ISO 14064-2 Aligned</span>
-              </span>
-              <span className="inline-flex items-center gap-1 text-xs text-neutral-purple-500 font-medium">
-                <Building2 className="w-3.5 h-3.5 text-neutral-purple-400" />
-                <span>Kebbi State Cluster • Argungu Rima Basin</span>
-              </span>
-              <span className="inline-flex items-center gap-1 text-xs text-neutral-purple-500 font-mono">
-                <Calendar className="w-3.5 h-3.5 text-neutral-purple-400" />
-                <span>2026 Wet Season MRV Cycle</span>
-              </span>
+      <div className="flex flex-col gap-6">
+        <PortalBreadcrumbHeader
+          breadcrumb="MRV Verifier Audit"
+          title="Independent Verifier MRV Audit Portal"
+          description="Reconcile rejected piezometer telemetry, review Sentinel-1 Synthetic Aperture Radar cross-checks, and export tamper-evident evidence dossiers."
+          meta="ISO 14064-2 • UNFCCC AMS-III.H"
+          tabs={[
+            { label: "Spatial & Plots", href: "/dashboard" },
+            { label: "MRV Verifier Audit", href: "/verifier", active: true },
+            { label: "Finance & Payouts", href: "/finance" },
+          ]}
+          actions={
+            <>
+              <Link
+                href="/finance"
+                className="h-8 px-3 rounded-control border border-border bg-card hover:bg-muted text-xs font-medium text-foreground inline-flex items-center gap-1.5 transition-brand"
+              >
+                <IconCoins size={14} stroke={1.5} />
+                <span>Review Payout Pool</span>
+              </Link>
+              <Button
+                variant="accent"
+                size="sm"
+                onClick={() => setIsExportModalOpen(true)}
+              >
+                <IconDownload size={14} stroke={1.5} />
+                <span>Export Audit Pack</span>
+              </Button>
+            </>
+          }
+        />
+
+        {/* Compact Inline Audit Summary Strip */}
+        <div className="rounded-card border border-border bg-card px-4 py-3 flex flex-wrap items-center justify-between gap-4 text-xs">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 font-mono tabular-nums">
+            <div>
+              <span className="text-subtle mr-1.5">Verified Plots:</span>
+              <span className="font-medium text-brand">3 / 5 (60%)</span>
             </div>
-
-            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-neutral-purple-900">
-              Independent Verifier MRV Audit Portal
-            </h1>
-            <p className="text-xs sm:text-sm text-neutral-purple-600 max-w-3xl">
-              Independent multi-source MRV audit ledger verifying smallholder Alternate Wetting and Drying (AWD) compliance. Evaluating in-situ piezometer aeration against Sentinel-1 Synthetic Aperture Radar (SAR) macro observations before carbon bonus disbursement.
-            </p>
+            <div>
+              <span className="text-subtle mr-1.5">Flagged Anomalies:</span>
+              <span className="font-medium text-status-error-fg">2 Active</span>
+            </div>
+            <div>
+              <span className="text-subtle mr-1.5">Audited Volume:</span>
+              <span className="font-medium text-foreground">18,400 tCO₂e (est.)</span>
+            </div>
           </div>
-
-          {/* Quick Header Actions */}
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <button
-              onClick={() => setIsPreviewModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg text-xs font-bold text-white bg-[#F15A24] hover:bg-[#CE4312] transition-colors shadow-xs"
-            >
-              <Download className="w-4 h-4 text-white" />
-              <span>Export Audit Pack</span>
-            </button>
-
-            <Link
-              href="/dashboard"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg text-xs font-semibold text-neutral-purple-700 bg-[#F8F7FA] hover:bg-neutral-purple-100 border border-[#E2DFEA] transition-colors"
-            >
-              <span>Coop Dashboard</span>
-            </Link>
-
-            <Link
-              href="/finance"
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-xs font-semibold text-white bg-[#0B4D25] hover:bg-primary-green-800 transition-colors shadow-xs"
-            >
-              <Coins className="w-4 h-4 text-primary-green-200" />
-              <span>Review Payout Pool</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
+          <span className="text-[11px] font-mono text-subtle">
+            Sentinel-1 Radar Cross-Check (Sample)
+          </span>
         </div>
 
-        {/* Section 1: Executive Anomaly & Audit Metric Cards */}
-        <VerifierMetricCards />
-
-        {/* Section 2: Registry-Ready MRV Evidence Package */}
-        <section aria-label="Registry-Ready MRV Evidence Package">
-          <EvidencePackageCard
-            onPreviewClick={() => setIsPreviewModalOpen(true)}
-          />
-        </section>
-
-        {/* Section 3: MRV Anomaly Flag Queue (DRF Ingestion Rejections) */}
-        <section aria-label="MRV Anomaly Flag Queue">
+        {/* Primary Surface: Anomaly Flag Queue */}
+        <section id="anomalies" aria-label="MRV Anomaly Flag Queue">
           <AnomalyQueueTable />
         </section>
 
-        {/* Section 4: Sentinel-1 SAR Radar Cross-Check Dual-Timeline Component */}
-        <section aria-label="Remote Sensing Sentinel-1 Radar Cross-Check">
+        {/* Supporting Surfaces: Radar Cross-Check & Evidence Package */}
+        <section id="radar" aria-label="Remote Sensing Sentinel-1 Radar Cross-Check">
           <SatelliteCrossCheckCard />
         </section>
 
-        {/* Methodology Standards Ledger Footnote */}
-        <div className="bg-[#F8F7FA] border border-[#E2DFEA] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-neutral-purple-600">
+        <section id="dossier" aria-label="Registry-Ready MRV Evidence Package">
+          <EvidencePackageCard onPreviewClick={() => setIsPreviewModalOpen(true)} />
+        </section>
+
+        <div className="bg-card border border-border rounded-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-muted-foreground">
           <div className="flex items-center gap-2">
-            <FileCheck className="w-4 h-4 text-primary-green-700 shrink-0" />
+            <IconFileCheck size={15} stroke={1.5} className="text-brand shrink-0" />
             <span>
-              Carbon credit baseline calculated under <strong>UNFCCC AMS-III.H</strong> &amp; <strong>Verra VM0042</strong> methodology guidelines for flooded rice systems.
+              Baseline calculated under UNFCCC AMS-III.H &amp; Verra VM0042 guidelines for rice cultivation.
             </span>
           </div>
-
-          <div className="flex items-center gap-2 font-mono text-[11px] shrink-0 text-neutral-purple-500">
-            <Satellite className="w-3.5 h-3.5 text-accent-orange-500" />
+          <div className="flex items-center gap-1.5 font-mono text-[11px] text-subtle shrink-0">
+            <IconSatellite size={14} stroke={1.5} className="text-accent" />
             <span>Sentinel-1 Radar Cross-Check (Sample)</span>
           </div>
         </div>
       </div>
 
-      {/* JSON Evidence Payload Preview Modal */}
       <EvidencePreviewModal
         isOpen={isPreviewModalOpen}
         onClose={() => setIsPreviewModalOpen(false)}
       />
 
-      {/* Tamper-Evident Evidence Package Modal */}
       <ExportEvidenceModal
         isOpen={isExportModalOpen}
         onClose={() => setIsExportModalOpen(false)}

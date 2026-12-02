@@ -284,3 +284,15 @@ The following 6 endpoints are missing, misaligned, or handled purely in client m
   2. Retains the intended destination URL as a `?redirect=` parameter.
   3. Transitions smoothly to `/auth/login` with an inline alert: *"Your session has expired. Please sign in to continue."*
   4. Provides instant single-click demo persona buttons to immediately re-authenticate without typing credentials.
+
+
+### 5.6 Navigation Shell, Enterprise Data Table & 3D Hydrology Binding (v2.1)
+* **Light Navigation Rail (`AppSidebar`)**: Crisp `--card` (`#FFFFFF`) sidebar (`256px` expanded / `72px` collapsed icon rail with tooltips), uppercase group labels (`WORKSPACES`, `MRV AUDIT`, `SYSTEM`), single soft-tinted active row (`--brand-muted` `#EAF3ED`) with a `3px` `--brand` left edge indicator, cooperative switcher, and pinned bottom settings, support, and persona controls.
+* **Enterprise Data Table (`EnterpriseDataTable<TData>`)**:
+  * **Keyboard Nav:** `ArrowUp` / `ArrowDown` moves row focus; `Enter` opens/selects the row (syncing Plot Map + 3D Cutaway + Chart on `/dashboard`); `Space` toggles multi-row selection.
+  * **Bulk Actions + Confirmations:**
+    * `PlotsTable` (`/dashboard`): *"Request Field Inspection"* / *"Flag Selected"* (`AlertDialog` confirmation).
+    * `AnomalyQueueTable` (`/verifier`): *"Mark Under Review"* / *"Resolve Selected"* (`AlertDialog` with auditor note).
+    * `PaymentsLedgerTable` (`/finance`): *"Batch Disburse Selected"* (`AlertDialog` displaying NGN total & beneficiary count).
+  * **Controls:** Multi-column sort, left column pinning (`id` / `plotId`), column visibility toggle, `Compact` / `Comfortable` density toggle, search + faceted filters, pagination, and explicit `loading`, `empty`, `error` (with Retry), and `populated` (+ live/stale badge) states.
+* **3D AWD Paddy Hydrology Cutaway (`PaddyHydrology3D`)**: Selecting any plot on `PlotsTable` or `PlotMap`, or injecting a reading via `SensorSimulatorBar`, updates the 3D cutaway water elevation (`+10 cm` to `-40 cm`), CH₄ suppression state below `-15 cm`, and Sentinel-1 pass badge (`frameloop="demand"`, pauses offscreen & under `prefers-reduced-motion`, clean SVG fallback if WebGL is unavailable).

@@ -2,7 +2,10 @@
 @config "../tailwind.config.ts";
 
 :root {
-  /* Surfaces & Canvas */
+  --font-google-sans: "Google Sans";
+  --font-google-sans-code: "Google Sans Code";
+
+  /* Row 1: Surfaces */
   --background: #F8F7FA;
   --foreground: #161321;
   --card: #FFFFFF;
@@ -12,7 +15,7 @@
   --subtle: #685E8A;
   --border: #E2DFEA;
 
-  /* Brand Tokens (Anchor #0B4D25 = Forest Green 700) */
+  /* Row 2: Ink & Brand (Anchor #0B4D25 = Forest Green 700) */
   --brand: #0B4D25;
   --brand-hover: #1B5C2D;
   --brand-muted: #EAF3ED;
@@ -25,7 +28,7 @@
   --accent-muted: #FDF0EB;
   --accent-foreground: #FFFFFF;
 
-  /* Status Tokens (High-contrast paired tokens) */
+  /* Row 3: Semantic Status Tokens (High-contrast paired tokens) */
   --status-success-bg: #EAF3ED;
   --status-success-fg: #0B4D25;
   --status-warning-bg: #FDF5E6;
@@ -40,7 +43,13 @@
   --radius-card: 8px;
   --radius-pill: 9999px;
 
-  /* Retained scales for existing component backward-compatibility */
+  /* Named Motion Tokens */
+  --duration-fast: 150ms;
+  --duration-base: 220ms;
+  --duration-enter: 480ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Retained tonal scales for backward compatibility */
   --primary-green-50: #EAF3ED;
   --primary-green-100: #C9E2D2;
   --primary-green-200: #9CC9AB;
@@ -105,10 +114,14 @@
   --color-status-info-bg: var(--status-info-bg);
   --color-status-info-fg: var(--status-info-fg);
 
-  --font-sans: var(--font-geist-sans), "Geist", system-ui, -apple-system, sans-serif;
-  --font-mono: var(--font-geist-mono), "Geist Mono", monospace;
+  --font-sans: var(--font-google-sans), "Google Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-google-sans-code), "Google Sans Code", ui-monospace, monospace;
 
-  /* Retained scales for existing views */
+  --transition-duration-fast: var(--duration-fast);
+  --transition-duration-base: var(--duration-base);
+  --transition-timing-function-brand: var(--ease-out);
+
+  /* Retained tonal scales */
   --color-primary-green-50: #EAF3ED;
   --color-primary-green-100: #C9E2D2;
   --color-primary-green-200: #9CC9AB;
@@ -146,31 +159,32 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-geist-sans), "Geist", system-ui, -apple-system, sans-serif;
+  font-family: var(--font-google-sans), "Google Sans", system-ui, -apple-system, sans-serif;
+  caret-color: var(--brand);
+}
+
+/* Browser surface polish: custom scrollbars & accessible focus */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* AWD Water Level Oscillation Motion */
-@keyframes awdOscillation {
-  0% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(48px);
-  }
-  100% {
-    transform: translateY(0px);
-  }
+.duration-fast {
+  transition-duration: var(--duration-fast);
 }
 
-.animate-awd-oscillate {
-  animation: awdOscillation 10s ease-in-out infinite;
+.duration-base {
+  transition-duration: var(--duration-base);
 }
 
-/* Telemetry Flash Ingestion Highlight */
+.ease-brand {
+  transition-timing-function: var(--ease-out);
+}
+
 @keyframes telemetryFlash {
   0% {
     background-color: var(--brand-muted);
@@ -181,52 +195,139 @@ body {
 }
 
 .animate-telemetry-flash {
-  animation: telemetryFlash 600ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: telemetryFlash 600ms var(--ease-out);
 }
 
-/* Infinite Marquee Motion */
-@keyframes marqueeScroll {
-  0% {
-    transform: translateX(0);
-  }
-  100% {
-    transform: translateX(-50%);
-  }
-}
-
-.animate-marquee {
-  display: flex;
-  width: max-content;
-  animation: marqueeScroll 30s linear infinite;
-}
-
-.animate-marquee:hover {
-  animation-play-state: paused;
-}
-
-/* Purposeful Brand Motion Tokens (150ms - 250ms ease-out) */
 .transition-brand {
   transition-property: color, background-color, border-color, transform, opacity;
-  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-  transition-duration: 150ms;
+  transition-timing-function: var(--ease-out);
+  transition-duration: var(--duration-fast);
 }
 
 .transition-brand-slow {
   transition-property: color, background-color, border-color, transform, opacity;
-  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-  transition-duration: 250ms;
+  transition-timing-function: var(--ease-out);
+  transition-duration: var(--duration-base);
+}
+
+@keyframes heroSettle {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes viewEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes dialogBackdropIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes dialogPanelIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes popoverIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -4px, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes fadeOnly {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.animate-hero-item {
+  animation: heroSettle var(--duration-enter) var(--ease-out) var(--enter-delay, 0ms) backwards;
+}
+
+.animate-view-enter {
+  animation: viewEnter 220ms var(--ease-out) backwards;
+}
+
+.animate-dialog-backdrop {
+  animation: dialogBackdropIn 180ms var(--ease-out) backwards;
+}
+
+.animate-dialog-panel {
+  animation: dialogPanelIn 220ms var(--ease-out) backwards;
+}
+
+.animate-popover-in {
+  animation: popoverIn 150ms var(--ease-out) backwards;
+}
+
+.accordion-grid {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 240ms var(--ease-out),
+    opacity 180ms var(--ease-out);
+}
+
+.accordion-grid[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.accordion-inner {
+  overflow: hidden;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-awd-oscillate {
-    animation: none !important;
-    transform: none !important;
+  html {
+    scroll-behavior: auto !important;
   }
-  .animate-marquee {
-    animation: none !important;
-    transform: none !important;
+  .animate-hero-item,
+  .animate-view-enter,
+  .animate-dialog-panel,
+  .animate-popover-in {
+    animation: fadeOnly 150ms var(--ease-out) backwards !important;
   }
-  .animate-telemetry-flash {
+  .animate-telemetry-flash,
+  .animate-pulse {
     animation: none !important;
+  }
+  .transition-brand,
+  .transition-brand-slow,
+  .accordion-grid {
+    transition-property: opacity, color, background-color, border-color !important;
+    transition-duration: 140ms !important;
   }
 }

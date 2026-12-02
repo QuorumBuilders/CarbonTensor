@@ -2,9 +2,18 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  IconLeaf,
+  IconMenu2,
+  IconX,
+  IconLayoutDashboard,
+  IconShieldCheck,
+  IconCoins,
+} from "@tabler/icons-react";
 import { AppSidebar } from "./AppSidebar";
 import { DemoController } from "./DemoController";
-import { Menu, X, Activity } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface PortalShellProps {
   children: React.ReactNode;
@@ -19,54 +28,64 @@ export function PortalShell({
   cooperativeName = "Kebbi Green Rice Growers Union",
   hideDemoController = false,
 }: PortalShellProps) {
+  const pathname = usePathname();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
 
+  const mobileTabs = [
+    { label: "Dashboard", href: "/dashboard", icon: IconLayoutDashboard },
+    { label: "Verifier", href: "/verifier", icon: IconShieldCheck },
+    { label: "Finance", href: "/finance", icon: IconCoins },
+  ];
+
   return (
-    <div className="min-h-screen bg-neutral-purple-50/50 flex flex-col font-sans">
-      {/* Mobile Top Navigation Bar (< md) */}
-      <header className="md:hidden sticky top-0 z-30 h-14 bg-[#0B4D25] text-white border-b border-primary-green-800 flex items-center justify-between px-4">
+    <div className="min-h-screen bg-background text-foreground flex flex-col font-sans">
+      {/* Mobile Top Bar (< md) */}
+      <header className="md:hidden sticky top-0 z-30 h-14 bg-card border-b border-border flex items-center justify-between px-4">
         <Link href="/dashboard" className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-primary-green-600 flex items-center justify-center text-white">
-            <Activity className="w-4 h-4 text-white" />
+          <div className="size-8 rounded-control bg-brand flex items-center justify-center text-brand-foreground">
+            <IconLeaf size={16} stroke={1.5} />
           </div>
-          <span className="font-extrabold text-sm tracking-tight text-white">
+          <span className="font-medium text-sm tracking-tight text-foreground">
             CarbonTensor
           </span>
         </Link>
 
         <button
+          type="button"
           onClick={() => setIsMobileOpen(!isMobileOpen)}
-          className="p-1.5 rounded-lg text-primary-green-200 hover:text-white hover:bg-primary-green-800 transition-colors"
+          className="size-11 rounded-control text-muted-foreground hover:text-foreground hover:bg-muted flex items-center justify-center transition-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
           aria-label={isMobileOpen ? "Close Navigation Menu" : "Open Navigation Menu"}
         >
-          {isMobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          {isMobileOpen ? <IconX size={20} stroke={1.5} /> : <IconMenu2 size={20} stroke={1.5} />}
         </button>
       </header>
 
-      {/* Mobile Drawer Overlay Backdrop */}
+      {/* Mobile Drawer Backdrop */}
       {isMobileOpen && (
         <div
-          className="md:hidden fixed inset-0 z-40 bg-black/60 backdrop-blur-xs transition-opacity"
+          className="md:hidden fixed inset-0 z-40 bg-foreground/50 backdrop-blur-[1px] animate-dialog-backdrop"
           onClick={() => setIsMobileOpen(false)}
         />
       )}
 
-      {/* Mobile Drawer Content */}
+      {/* Mobile Slide-Out Drawer */}
       <div
-        className={`md:hidden fixed top-0 bottom-0 left-0 z-50 w-72 transition-transform duration-200 transform ${
-          isMobileOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
+        className={cn(
+          "md:hidden fixed top-0 bottom-0 left-0 z-50 w-64 transition-transform duration-base ease-brand",
+          isMobileOpen ? "translate-x-0" : "-translate-x-full pointer-events-none"
+        )}
       >
         <AppSidebar
           isCollapsed={false}
           onToggleCollapse={() => setIsMobileOpen(false)}
           roleBadge={roleBadge}
           cooperativeName={cooperativeName}
+          onNavigate={() => setIsMobileOpen(false)}
         />
       </div>
 
-      {/* Desktop Fixed Sidebar */}
+      {/* Desktop Collapsible Sidebar */}
       <div className="hidden md:block">
         <AppSidebar
           isCollapsed={isCollapsed}
@@ -78,18 +97,43 @@ export function PortalShell({
 
       {/* Main Content Area */}
       <div
-        className={`flex-1 flex flex-col transition-all duration-200 ${
-          isCollapsed ? "md:pl-20" : "md:pl-64"
-        }`}
+        className={cn(
+          "flex-1 flex flex-col transition-all duration-base ease-brand",
+          isCollapsed ? "md:pl-[72px]" : "md:pl-64"
+        )}
       >
-        <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-28">
-          {children}
+        <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-32 md:pb-24">
+          <div key={pathname} className="animate-view-enter">
+            {children}
+          </div>
         </main>
       </div>
 
-      {/* Global Interactive Demo Controller */}
+      {/* Mobile Bottom Tab Bar (>= 44px touch targets) */}
+      <nav
+        aria-label="Mobile Workspace Tabs"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-card border-t border-border grid grid-cols-3 h-14"
+      >
+        {mobileTabs.map((tab) => {
+          const Icon = tab.icon;
+          const active = pathname === tab.href || pathname.startsWith(`${tab.href}/`);
+          return (
+            <Link
+              key={tab.href}
+              href={tab.href}
+              className={cn(
+                "flex flex-col items-center justify-center gap-0.5 min-h-[44px] text-[11px] font-medium transition-brand",
+                active ? "text-brand bg-brand-muted/50" : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <Icon size={17} stroke={1.5} />
+              <span>{tab.label}</span>
+            </Link>
+          );
+        })}
+      </nav>
+
       {!hideDemoController && <DemoController />}
     </div>
   );
 }
-

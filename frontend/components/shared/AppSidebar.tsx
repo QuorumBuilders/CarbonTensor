@@ -4,27 +4,42 @@ import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  Activity,
-  LayoutDashboard,
-  ShieldCheck,
-  Coins,
-  ChevronLeft,
-  ChevronRight,
-  Building2,
-  User,
-  Info,
-  ArrowLeftRight,
-  Check,
-  ChevronUp,
-} from "lucide-react";
+  IconLeaf,
+  IconLayoutDashboard,
+  IconShieldCheck,
+  IconCoins,
+  IconLayoutSidebarLeftCollapse,
+  IconLayoutSidebarLeftExpand,
+  IconBuildingCommunity,
+  IconUser,
+  IconArrowsExchange,
+  IconCheck,
+  IconChevronUp,
+  IconPalette,
+  IconHelpCircle,
+  IconSettings,
+  IconExternalLink,
+} from "@tabler/icons-react";
 import { DEMO_PERSONAS, getStoredSession, setStoredSession } from "@/lib/mock-data";
 import type { PersonaRole, MockUserSession } from "@/types";
+import { cn } from "@/lib/utils";
 
 interface AppSidebarProps {
   isCollapsed: boolean;
   onToggleCollapse: () => void;
   roleBadge?: string;
   cooperativeName?: string;
+  onNavigate?: () => void;
+}
+
+interface NavGroup {
+  label: string;
+  items: Array<{
+    label: string;
+    href: string;
+    icon: typeof IconLayoutDashboard;
+    active: boolean;
+  }>;
 }
 
 export function AppSidebar({
@@ -32,15 +47,16 @@ export function AppSidebar({
   onToggleCollapse,
   roleBadge,
   cooperativeName = "Kebbi Green Rice Growers Union",
+  onNavigate,
 }: AppSidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
 
   const [session, setSession] = useState<MockUserSession>(getStoredSession);
   const [isSwitcherOpen, setIsSwitcherOpen] = useState(false);
+  const [selectedCluster, setSelectedCluster] = useState("Argungu Basin D1");
   const switcherRef = useRef<HTMLDivElement>(null);
 
-  // Sync session with storage and custom event triggers
   useEffect(() => {
     const handleSessionChange = (e: Event) => {
       const customEvent = e as CustomEvent<MockUserSession>;
@@ -60,109 +76,128 @@ export function AppSidebar({
     };
   }, []);
 
-  // Close switcher dropdown when clicking outside
   useEffect(() => {
+    if (!isSwitcherOpen) return;
     const handleClickOutside = (e: MouseEvent) => {
       if (switcherRef.current && !switcherRef.current.contains(e.target as Node)) {
         setIsSwitcherOpen(false);
       }
     };
-    if (isSwitcherOpen) {
-      document.addEventListener("mousedown", handleClickOutside);
-    }
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsSwitcherOpen(false);
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    window.addEventListener("keydown", handleEsc);
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
+      window.removeEventListener("keydown", handleEsc);
     };
   }, [isSwitcherOpen]);
 
-  // Contextual persona details
   const displayName =
     session.role === "staff"
       ? "Bureau Veritas / VVB Lead"
       : session.role === "farmer"
-      ? "Usman Bello (Argungu Cluster)"
-      : cooperativeName || "Kebbi Green Rice Growers Union";
+      ? "Usman Bello (Argungu)"
+      : cooperativeName;
 
   const displayBadge =
     roleBadge ||
     (session.role === "staff"
-      ? "Auditor (Staff)"
+      ? "Field Verifier"
       : session.role === "farmer"
       ? "Smallholder Farmer"
       : "Cooperative Admin");
 
   const PersonaIcon =
     session.role === "staff"
-      ? ShieldCheck
+      ? IconShieldCheck
       : session.role === "farmer"
-      ? User
-      : Building2;
+      ? IconUser
+      : IconBuildingCommunity;
 
   const handleSwitchPersona = (roleKey: PersonaRole) => {
     const updated = setStoredSession(roleKey);
     setSession(updated);
     setIsSwitcherOpen(false);
-    const target = DEMO_PERSONAS[roleKey].destination;
-    router.push(target);
+    onNavigate?.();
+    router.push(DEMO_PERSONAS[roleKey].destination);
   };
 
-  const navItems = [
+  const navGroups: NavGroup[] = [
     {
-      label: "Cooperative Dashboard",
-      shortLabel: "Dashboard",
-      href: "/dashboard",
-      icon: LayoutDashboard,
-      active: pathname === "/dashboard" || pathname.startsWith("/dashboard/"),
-      badge: "Live",
+      label: "Workspaces",
+      items: [
+        {
+          label: "Cooperative Hub",
+          href: "/dashboard",
+          icon: IconLayoutDashboard,
+          active: pathname === "/dashboard" || pathname.startsWith("/dashboard/"),
+        },
+      ],
     },
     {
-      label: "MRV Verifier Audit",
-      shortLabel: "Verifier",
-      href: "/verifier",
-      icon: ShieldCheck,
-      active: pathname === "/verifier" || pathname.startsWith("/verifier/"),
-      badge: "Audit",
+      label: "MRV Audit",
+      items: [
+        {
+          label: "MRV Verifier",
+          href: "/verifier",
+          icon: IconShieldCheck,
+          active: pathname === "/verifier" || pathname.startsWith("/verifier/"),
+        },
+        {
+          label: "Finance & Payouts",
+          href: "/finance",
+          icon: IconCoins,
+          active: pathname === "/finance" || pathname.startsWith("/finance/"),
+        },
+      ],
     },
     {
-      label: "Finance & Payouts",
-      shortLabel: "Payouts",
-      href: "/finance",
-      icon: Coins,
-      active: pathname === "/finance" || pathname.startsWith("/finance/"),
-      badge: "Sandbox",
+      label: "System",
+      items: [
+        {
+          label: "Design System",
+          href: "/design-system",
+          icon: IconPalette,
+          active: pathname === "/design-system",
+        },
+      ],
     },
   ];
 
   return (
     <aside
       aria-label="Portal Sidebar Navigation"
-      className={`fixed top-0 bottom-0 left-0 z-40 bg-[#0B4D25] text-white border-r border-primary-green-800/80 flex flex-col justify-between transition-all duration-200 select-none ${
-        isCollapsed ? "w-20" : "w-64"
-      }`}
+      className={cn(
+        "fixed top-0 bottom-0 left-0 z-40 bg-card text-foreground border-r border-border flex flex-col justify-between transition-all duration-base ease-brand select-none",
+        isCollapsed ? "w-[72px]" : "w-64"
+      )}
     >
-      {/* Top Brand Header */}
-      <div>
+      {/* Top Workspace Header & Navigation */}
+      <div className="flex flex-col gap-3 overflow-y-auto">
         <div
-          className={`h-16 flex items-center border-b border-primary-green-800/80 px-4 ${
+          className={cn(
+            "h-16 flex items-center border-b border-border px-3.5 shrink-0",
             isCollapsed ? "justify-center" : "justify-between"
-          }`}
+          )}
         >
           <Link
             href="/dashboard"
-            className="flex items-center gap-2.5 group focus:outline-hidden"
-            title="CarbonTensor Ground Verification & Payout Platform"
+            onClick={onNavigate}
+            className="flex items-center gap-2.5 min-w-0 rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            title="CarbonTensor MRV Platform"
           >
-            <div className="w-9 h-9 rounded-xl bg-primary-green-600 border border-primary-green-400 flex items-center justify-center text-white shadow-xs group-hover:bg-primary-green-500 transition-colors shrink-0">
-              <Activity className="w-5 h-5 text-white" />
+            <div className="size-8 rounded-control bg-brand flex items-center justify-center text-brand-foreground shrink-0">
+              <IconLeaf size={17} stroke={1.5} />
             </div>
-
             {!isCollapsed && (
               <div className="flex flex-col min-w-0">
-                <span className="font-extrabold text-base tracking-tight text-white leading-tight">
+                <span className="font-medium text-sm tracking-tight text-foreground truncate">
                   CarbonTensor
                 </span>
-                <span className="text-[10px] font-mono text-primary-green-200 tracking-wider uppercase font-semibold">
-                  MRV & Payout
+                <span className="text-[10px] font-mono text-subtle uppercase tracking-wider truncate">
+                  Kebbi MRV Layer
                 </span>
               </div>
             )}
@@ -170,117 +205,160 @@ export function AppSidebar({
 
           {!isCollapsed && (
             <button
+              type="button"
               onClick={onToggleCollapse}
-              className="p-1.5 rounded-lg text-primary-green-200 hover:text-white hover:bg-primary-green-800 transition-colors"
-              title="Collapse sidebar (w-20)"
+              title="Collapse sidebar"
               aria-label="Collapse sidebar"
+              className="p-1.5 rounded-control text-muted-foreground hover:text-foreground hover:bg-muted transition-brand cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
             >
-              <ChevronLeft className="w-4 h-4" />
+              <IconLayoutSidebarLeftCollapse size={16} stroke={1.5} />
             </button>
           )}
         </div>
 
-        {/* Collapsed expand toggle button */}
         {isCollapsed && (
-          <div className="py-2 flex justify-center border-b border-primary-green-800/60">
+          <div className="flex justify-center pb-2 border-b border-border">
             <button
+              type="button"
               onClick={onToggleCollapse}
-              className="p-1.5 rounded-lg text-primary-green-200 hover:text-white hover:bg-primary-green-800 transition-colors"
-              title="Expand sidebar (w-64)"
+              title="Expand sidebar"
               aria-label="Expand sidebar"
+              className="p-2 rounded-control text-muted-foreground hover:text-foreground hover:bg-muted transition-brand cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
             >
-              <ChevronRight className="w-4 h-4" />
+              <IconLayoutSidebarLeftExpand size={16} stroke={1.5} />
             </button>
           </div>
         )}
 
-        {/* Navigation Item List */}
-        <nav className="p-3 space-y-1.5" aria-label="Main Navigation">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = item.active;
-
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all duration-150 group relative ${
-                  isActive
-                    ? "bg-primary-green-600 text-white shadow-xs font-bold"
-                    : "text-primary-green-100 hover:bg-primary-green-800 hover:text-white"
-                } ${isCollapsed ? "justify-center px-0" : ""}`}
-                title={isCollapsed ? item.label : undefined}
-                aria-current={isActive ? "page" : undefined}
-              >
-                <Icon
-                  className={`w-5 h-5 shrink-0 ${
-                    isActive ? "text-white" : "text-primary-green-300 group-hover:text-white"
-                  }`}
-                />
-
-                {!isCollapsed && (
-                  <div className="flex-1 min-w-0 flex items-center justify-between">
-                    <span className="truncate">{item.label}</span>
-                    <span
-                      className={`text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-full border ${
-                        isActive
-                          ? "bg-primary-green-800/70 text-primary-green-100 border-primary-green-400"
-                          : "bg-primary-green-900/60 text-primary-green-300 border-primary-green-800"
-                      }`}
-                    >
-                      {item.badge}
-                    </span>
-                  </div>
-                )}
-              </Link>
-            );
-          })}
-        </nav>
-      </div>
-
-      {/* Bottom Footer: User/Coop Card, Persona Switcher & Discreet Sandbox Indicator */}
-      <div className="p-3 border-t border-primary-green-800/80 space-y-2 bg-primary-green-950/40 relative">
-        {/* Contextual User Card */}
-        {!isCollapsed ? (
-          <div className="bg-primary-green-900/80 rounded-xl p-2.5 border border-primary-green-800 flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-primary-green-700 border border-primary-green-500/50 flex items-center justify-center text-white shrink-0">
-              <PersonaIcon className="w-4 h-4 text-primary-green-200" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="text-[11px] font-bold text-white truncate" title={displayName}>
-                {displayName}
-              </div>
-              <div className="text-[10px] text-primary-green-300 font-mono flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#3F8851]" />
-                <span className="truncate">{displayBadge}</span>
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div
-            className="flex justify-center py-1"
-            title={`${displayName} • ${displayBadge}`}
-          >
-            <div className="w-8 h-8 rounded-lg bg-primary-green-700 border border-primary-green-500/50 flex items-center justify-center text-white shrink-0">
-              <PersonaIcon className="w-4 h-4 text-primary-green-200" />
-            </div>
+        {/* Cooperative Workspace Switcher */}
+        {!isCollapsed && (
+          <div className="px-3">
+            <label htmlFor="workspace-cluster-select" className="sr-only">
+              Active Cluster Workspace
+            </label>
+            <select
+              id="workspace-cluster-select"
+              value={selectedCluster}
+              onChange={(e) => setSelectedCluster(e.target.value)}
+              className="w-full h-9 px-2.5 rounded-control border border-border bg-background text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            >
+              <option value="Argungu Basin D1">Kebbi Union • Argungu D1</option>
+              <option value="Rima Valley Pilot">Kebbi Union • Rima Pilot</option>
+            </select>
           </div>
         )}
 
-        {/* Discreet Persona Switcher Dropdown */}
+        {/* Grouped Navigation Items */}
+        <nav className="px-3 flex flex-col gap-4" aria-label="Main Navigation">
+          {navGroups.map((group) => (
+            <div key={group.label} className="flex flex-col gap-1">
+              {!isCollapsed && (
+                <div className="px-2.5 text-[10px] font-mono font-medium uppercase tracking-wider text-subtle">
+                  {group.label}
+                </div>
+              )}
+              {group.items.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={onNavigate}
+                    title={isCollapsed ? item.label : undefined}
+                    aria-current={item.active ? "page" : undefined}
+                    className={cn(
+                      "relative flex items-center gap-2.5 min-h-[40px] px-3 py-2 rounded-control text-xs font-medium transition-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
+                      item.active
+                        ? "bg-brand-muted text-brand"
+                        : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                      isCollapsed && "justify-center px-0"
+                    )}
+                  >
+                    {item.active && (
+                      <span
+                        data-testid="active-edge-indicator"
+                        className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-pill bg-brand"
+                      />
+                    )}
+                    <Icon size={17} stroke={1.5} className="shrink-0" />
+                    {!isCollapsed && <span className="truncate">{item.label}</span>}
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
+        </nav>
+      </div>
+
+      {/* Pinned Bottom Utility, Persona Switcher & Profile Controls */}
+      <div className="p-3 border-t border-border bg-background/60 flex flex-col gap-2">
+        {!isCollapsed && (
+          <div className="flex items-center justify-between px-1 text-[11px] text-muted-foreground">
+            <Link
+              href="/design-system"
+              onClick={onNavigate}
+              className="inline-flex items-center gap-1.5 py-1 hover:text-foreground transition-brand"
+            >
+              <IconSettings size={14} stroke={1.5} />
+              <span>Tokens</span>
+            </Link>
+            <Link
+              href="/#faq"
+              onClick={onNavigate}
+              className="inline-flex items-center gap-1.5 py-1 hover:text-foreground transition-brand"
+            >
+              <IconHelpCircle size={14} stroke={1.5} />
+              <span>MRV Help</span>
+            </Link>
+            <Link
+              href="/"
+              onClick={onNavigate}
+              className="inline-flex items-center gap-1 py-1 hover:text-foreground transition-brand"
+              title="Public Overview"
+            >
+              <span>Site</span>
+              <IconExternalLink size={12} stroke={1.5} />
+            </Link>
+          </div>
+        )}
+
+        {/* Active Profile Chip */}
+        <div
+          className={cn(
+            "rounded-control border border-border bg-card p-2 flex items-center gap-2.5",
+            isCollapsed && "justify-center p-1.5"
+          )}
+          title={`${displayName} • ${displayBadge}`}
+        >
+          <div className="size-8 rounded-control bg-brand-muted text-brand flex items-center justify-center shrink-0">
+            <PersonaIcon size={16} stroke={1.5} />
+          </div>
+          {!isCollapsed && (
+            <div className="min-w-0 flex-1">
+              <div className="text-xs font-medium text-foreground truncate">
+                {displayName}
+              </div>
+              <div className="text-[10px] font-mono text-subtle truncate">
+                {displayBadge}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Persona Switcher */}
         <div ref={switcherRef} className="relative">
-          {/* Persona Switcher Menu Popup */}
           {isSwitcherOpen && (
             <div
-              className={`absolute bottom-full mb-2 bg-[#062612] border border-primary-green-700 rounded-xl p-1.5 shadow-2xl z-50 text-xs backdrop-blur-md ${
+              className={cn(
+                "absolute bottom-full mb-2 bg-card border border-border rounded-card p-1.5 shadow-lg z-50 text-xs",
                 isCollapsed ? "left-0 w-60" : "left-0 right-0"
-              }`}
+              )}
             >
-              <div className="px-2 py-1 text-[10px] font-mono font-bold uppercase tracking-wider text-primary-green-300 border-b border-primary-green-800/80 mb-1 flex items-center justify-between">
+              <div className="px-2 py-1 text-[10px] font-mono font-medium uppercase tracking-wider text-subtle border-b border-border mb-1 flex items-center justify-between">
                 <span>Switch Persona</span>
-                <span className="text-[9px] text-primary-green-400">1-click demo</span>
+                <span>Demo</span>
               </div>
-              <div className="space-y-1">
+              <div className="flex flex-col gap-1">
                 {(Object.keys(DEMO_PERSONAS) as PersonaRole[]).map((roleKey) => {
                   const p = DEMO_PERSONAS[roleKey];
                   const isCurrent = session.role === roleKey;
@@ -289,21 +367,20 @@ export function AppSidebar({
                       key={roleKey}
                       type="button"
                       onClick={() => handleSwitchPersona(roleKey)}
-                      className={`w-full text-left px-2 py-1.5 rounded-lg flex items-center justify-between transition-colors ${
+                      className={cn(
+                        "w-full text-left px-2 py-1.5 rounded-control flex items-center justify-between transition-brand cursor-pointer",
                         isCurrent
-                          ? "bg-primary-green-700 text-white font-bold"
-                          : "text-primary-green-200 hover:bg-primary-green-900/90 hover:text-white"
-                      }`}
+                          ? "bg-brand-muted text-brand font-medium"
+                          : "text-foreground hover:bg-muted"
+                      )}
                     >
-                      <div className="min-w-0 flex-1 pr-2">
-                        <div className="text-[11px] font-semibold leading-tight">{p.badge}</div>
-                        <div className="text-[10px] text-primary-green-300 truncate">
+                      <div className="min-w-0 pr-2">
+                        <div className="text-xs font-medium leading-tight">{p.badge}</div>
+                        <div className="text-[10px] text-muted-foreground truncate">
                           {p.organization}
                         </div>
                       </div>
-                      {isCurrent && (
-                        <Check className="w-3.5 h-3.5 text-accent-orange-400 shrink-0" />
-                      )}
+                      {isCurrent && <IconCheck size={14} stroke={1.5} className="text-brand shrink-0" />}
                     </button>
                   );
                 })}
@@ -311,45 +388,31 @@ export function AppSidebar({
             </div>
           )}
 
-          {/* Trigger Button */}
           <button
             type="button"
-            onClick={() => setIsSwitcherOpen(!isSwitcherOpen)}
-            className={`w-full flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg bg-primary-green-900/70 hover:bg-primary-green-800 border border-primary-green-700/70 text-primary-green-200 hover:text-white text-[11px] font-medium transition-colors ${
-              isCollapsed ? "justify-center px-1" : ""
-            }`}
-            title="Switch Persona: Cooperative Admin, Field Verifier, Farmer (Mock)"
+            onClick={() => setIsSwitcherOpen((prev) => !prev)}
+            aria-label="Switch Persona"
+            aria-expanded={isSwitcherOpen}
+            className={cn(
+              "w-full h-9 flex items-center justify-between gap-2 px-2.5 rounded-control border border-border bg-card hover:bg-muted text-xs font-medium text-foreground transition-brand cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
+              isCollapsed && "justify-center px-0"
+            )}
           >
-            <div className="flex items-center gap-1.5 truncate">
-              <ArrowLeftRight className="w-3.5 h-3.5 text-primary-green-300 shrink-0" />
-              {!isCollapsed && <span className="truncate">Switch Persona</span>}
-            </div>
+            <span className="inline-flex items-center gap-1.5 truncate">
+              <IconArrowsExchange size={14} stroke={1.5} className="text-brand shrink-0" />
+              {!isCollapsed && <span>Switch Persona</span>}
+            </span>
             {!isCollapsed && (
-              <ChevronUp
-                className={`w-3 h-3 text-primary-green-300 transition-transform duration-150 ${
-                  isSwitcherOpen ? "rotate-180" : ""
-                }`}
+              <IconChevronUp
+                size={13}
+                stroke={1.5}
+                className={cn(
+                  "text-subtle transition-transform duration-fast",
+                  isSwitcherOpen && "rotate-180"
+                )}
               />
             )}
           </button>
-        </div>
-
-        {/* Discreet Sandbox Indicator */}
-        <div
-          className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-primary-green-900/50 border border-primary-green-800/70 text-[11px] text-primary-green-200 font-mono ${
-            isCollapsed ? "justify-center px-1" : ""
-          }`}
-          title="Access Bank Sandbox & Simulated Telemetry"
-        >
-          <span className="w-2 h-2 rounded-full bg-[#3F8851] shrink-0" />
-          {!isCollapsed && (
-            <div className="flex items-center justify-between w-full min-w-0">
-              <span className="font-semibold text-primary-green-100">Sandbox Mode</span>
-              <span title="Access Bank Sandbox & Simulated Telemetry">
-                <Info className="w-3 h-3 text-primary-green-400 shrink-0 ml-1 hover:text-white" />
-              </span>
-            </div>
-          )}
         </div>
       </div>
     </aside>

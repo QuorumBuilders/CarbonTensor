@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { IconShieldCheck, IconChevronDown } from "@tabler/icons-react";
+import { IconChevronDown } from "@tabler/icons-react";
+import { Reveal } from "@/components/motion/MotionPrimitives";
+import { cn } from "@/lib/utils";
 
 interface FaqItem {
   q: string;
@@ -15,99 +17,78 @@ const FAQ_ITEMS: FaqItem[] = [
   },
   {
     q: "How does satellite radar cross-check ground sensor readings?",
-    a: "We ingest Synthetic Aperture Radar (SAR) backscatter data from the European Space Agency's Sentinel-1 satellite constellation. Radar wavelengths penetrate cloud cover and reflect differently off standing surface water versus drained soil. This provides an objective, external check on field conditions to identify sensor tube tampering, reporting blackouts, or continuous flooding violations.",
+    a: "We ingest Synthetic Aperture Radar (SAR) backscatter data from the European Space Agency's Sentinel-1 satellite constellation. Radar wavelengths penetrate cloud cover and reflect differently off standing surface water versus drained soil, providing an objective secondary check against sensor tampering or continuous flooding violations.",
   },
   {
     q: "How does Alternate Wetting and Drying (AWD) affect rice yield?",
-    a: "Peer-reviewed agronomic research conducted by AfricaRice and the International Rice Research Institute (IRRI) demonstrates that draining fields down to a maximum depth of -15 cm before re-flooding preserves optimal root-zone soil moisture. AWD does not reduce harvest yields when managed correctly and reduces irrigation diesel pumping expenses by up to 30%.",
+    a: "Peer-reviewed agronomic research conducted by AfricaRice and IRRI demonstrates that draining fields down to -15 cm before re-flooding preserves root-zone soil moisture, maintains harvest yields, and lowers irrigation diesel pumping expenses.",
   },
   {
     q: "How are payments disbursed to rural farmers without smartphones?",
-    a: "Farmers do not require smartphones or internet connectivity to participate. Cooperative field agents conduct initial GPS plot onboarding, and stationary in-situ sensors transmit water telemetry automatically. Farmers receive water schedule reminders and payout confirmation alerts over basic feature phones using SMS and USSD (*384#). Dividend distributions transfer directly to registered bank accounts or mobile wallets via Access Bank rails.",
+    a: "Cooperative field agents conduct GPS plot onboarding and install stationary sensors. Farmers receive drainage reminders and payout notifications over basic feature phones via SMS and USSD (*384*22#), with payouts routed to registered accounts via Access Bank Sandbox (Simulated) rails.",
   },
   {
     q: "Why are all monetary and carbon metrics marked as estimates?",
-    a: "Carbon accounting rules prohibit claiming certified carbon assets before third-party verification and formal registry issuance. Until an independent VVB completes the field audit for a given cultivation cycle, all carbon avoidance figures are strictly marked as tCO₂e (est.) and all payout figures reflect simulated or modeled values.",
+    a: "Carbon accounting standards prohibit claiming certified carbon assets before third-party VVB verification and formal registry issuance. Until audit completion, all avoided methane figures carry tCO₂e (est.) qualification and banking flows remain clearly marked as simulated.",
   },
 ];
 
 export function ClaimsFaq() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
-  const toggleItem = (index: number) => {
-    setOpenIndex(openIndex === index ? null : index);
-  };
-
   return (
-    <section
-      id="faq"
-      className="py-16 sm:py-20 lg:py-24 bg-card border-b border-border"
-    >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
-        {/* Section Header */}
-        <div className="max-w-3xl mx-auto text-center space-y-3">
-          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-pill bg-muted text-xs font-mono font-medium text-foreground border border-border">
-            <IconShieldCheck size={14} stroke={1.5} className="text-accent" />
-            <span>Operational Boundaries</span>
-          </div>
-
-          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-medium tracking-tight text-foreground leading-[1.2]">
-            Scientific standards, governance
-            <br /> and platform responsibilities.
+    <section id="faq" className="py-16 sm:py-20 bg-background border-b border-border">
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-10">
+        <Reveal className="text-center flex flex-col gap-3">
+          <h2 className="text-2xl sm:text-3xl font-medium tracking-tight text-foreground leading-[1.2]">
+            Scientific standards, governance, and platform boundaries.
           </h2>
-
-          <p className="text-base sm:text-lg font-normal text-muted-foreground leading-relaxed max-w-2xl mx-auto">
-            Rigorous carbon accounting requires transparent separation between digital telemetry collection, independent third-party audit, and regulatory credit issuance.
+          <p className="text-base font-normal text-muted-foreground leading-relaxed">
+            Clear separation between field telemetry collection, independent third-party audit, and registry issuance.
           </p>
-        </div>
+        </Reveal>
 
-        {/* Calm Divider-Based FAQ Accordion (max-w-3xl) */}
-        <div className="mt-12 max-w-3xl mx-auto border-t border-border">
+        <Reveal delayMs={60} className="border-t border-border">
           {FAQ_ITEMS.map((item, index) => {
             const isOpen = openIndex === index;
-            const itemId = `faq-item-${index}`;
-            const buttonId = `faq-button-${index}`;
-
+            const panelId = `faq-panel-${index}`;
             return (
-              <div
-                key={item.q}
-                className="border-b border-border transition-colors duration-150"
-              >
+              <div key={item.q} className="border-b border-border">
                 <button
-                  id={buttonId}
+                  type="button"
                   aria-expanded={isOpen}
-                  aria-controls={itemId}
-                  onClick={() => toggleItem(index)}
-                  className="w-full py-5 flex items-center justify-between text-left gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded-control group"
+                  aria-controls={panelId}
+                  onClick={() => setOpenIndex(isOpen ? null : index)}
+                  className="w-full py-5 text-left flex items-center justify-between gap-4 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded-control group"
                 >
-                  <span className="text-base sm:text-lg font-medium text-foreground group-hover:text-brand transition-colors duration-150">
+                  <span className="text-sm sm:text-base font-medium text-foreground transition-brand group-hover:text-brand">
                     {item.q}
                   </span>
-                  <div
-                    className={`w-6 h-6 rounded-control bg-muted flex items-center justify-center text-muted-foreground shrink-0 transition-transform duration-200 ${
-                      isOpen ? "rotate-180 text-brand bg-brand-muted" : ""
-                    }`}
-                  >
-                    <IconChevronDown size={16} stroke={1.5} />
-                  </div>
+                  <IconChevronDown
+                    size={16}
+                    stroke={1.5}
+                    className={cn(
+                      "text-muted-foreground shrink-0 transition-transform duration-base ease-brand",
+                      isOpen && "rotate-180 text-brand"
+                    )}
+                  />
                 </button>
-
-                {isOpen && (
-                  <div
-                    id={itemId}
-                    role="region"
-                    aria-labelledby={buttonId}
-                    className="pb-5 pr-8 text-sm sm:text-base font-normal text-muted-foreground leading-relaxed animate-in fade-in duration-150"
-                  >
-                    {item.a}
+                <div
+                  id={panelId}
+                  data-open={isOpen}
+                  aria-hidden={!isOpen}
+                  className="accordion-grid"
+                >
+                  <div className="accordion-inner">
+                    <div className="pb-5 text-sm text-muted-foreground leading-relaxed">
+                      {item.a}
+                    </div>
                   </div>
-                )}
+                </div>
               </div>
             );
           })}
-        </div>
-
+        </Reveal>
       </div>
     </section>
   );

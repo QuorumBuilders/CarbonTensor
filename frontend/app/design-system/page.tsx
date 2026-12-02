@@ -4,51 +4,104 @@ import { useState } from "react";
 import Link from "next/link";
 import {
   IconLeaf,
-  IconDroplet,
   IconArrowRight,
   IconCheck,
-  IconAlertTriangle,
   IconAlertOctagon,
-  IconInfoCircle,
   IconRefresh,
-  IconDeviceAnalytics,
   IconPlus,
   IconTrash,
   IconSearch,
-  IconAdjustmentsHorizontal,
   IconLayoutSidebarLeftCollapse,
   IconLayoutSidebarLeftExpand,
-  IconX,
   IconSatellite,
   IconBuildingCommunity,
+  IconCoins,
+  IconSettings,
+  IconHelpCircle,
 } from "@tabler/icons-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Dialog } from "@/components/ui/dialog";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, Input } from "@/components/ui/field";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PaddyHydrology3D } from "@/components/three/PaddyHydrology3D";
+import {
+  EnterpriseDataTable,
+  type EnterpriseColumnDef,
+} from "@/components/table/EnterpriseDataTable";
+import { cn } from "@/lib/utils";
+
+interface SpecimenPlotRow {
+  id: string;
+  farmer: string;
+  variety: string;
+  depthCm: number;
+  status: "COMPLIANT" | "NON_COMPLIANT" | "SENSOR_FAULT" | "RADAR_DISCREPANCY";
+}
+
+const SPECIMEN_ROWS: SpecimenPlotRow[] = [
+  { id: "plot-001", farmer: "Aminu Bello", variety: "FARO 44", depthCm: -12.5, status: "COMPLIANT" },
+  { id: "plot-002", farmer: "Fatima Usman", variety: "FARO 44", depthCm: -10.5, status: "COMPLIANT" },
+  { id: "plot-003", farmer: "Sanusi Garba", variety: "FARO 44", depthCm: 4.8, status: "NON_COMPLIANT" },
+  { id: "plot-004", farmer: "Balarabe Yusuf", variety: "FARO 52", depthCm: -82.0, status: "SENSOR_FAULT" },
+  { id: "plot-005", farmer: "Zainab Aliyu", variety: "FARO 44", depthCm: -11.5, status: "RADAR_DISCREPANCY" },
+];
+
+const SPECIMEN_COLUMNS: EnterpriseColumnDef<SpecimenPlotRow>[] = [
+  {
+    id: "id",
+    accessorKey: "id",
+    header: "Plot Code",
+    cell: ({ row }) => <span className="font-mono font-medium text-foreground">{row.original.id}</span>,
+    enableHiding: false,
+  },
+  { id: "farmer", accessorKey: "farmer", header: "Smallholder" },
+  { id: "variety", accessorKey: "variety", header: "Variety" },
+  {
+    id: "depthCm",
+    accessorKey: "depthCm",
+    header: "Water Depth",
+    cell: ({ row }) => (
+      <span className="font-mono tabular-nums font-medium text-foreground">
+        {row.original.depthCm > 0 ? "+" : ""}
+        {row.original.depthCm.toFixed(1)} cm
+      </span>
+    ),
+  },
+  {
+    id: "status",
+    accessorKey: "status",
+    header: "AWD Status",
+    cell: ({ row }) => <Badge status={row.original.status} withDot />,
+  },
+];
 
 export default function DesignSystemPage() {
-  // State for interactive showcase controls
-  const [activeTab, setActiveTab] = useState<"cooperative" | "verifier" | "finance">("cooperative");
+  const [activeTab, setActiveTab] = useState("cooperative");
   const [isSwitchOn, setIsSwitchOn] = useState(true);
-  const [isSidebarRailCollapsed, setIsSidebarRailCollapsed] = useState(false);
+  const [isRailCollapsed, setIsRailCollapsed] = useState(false);
+  const [activeNavId, setActiveNavId] = useState("dashboard");
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedRowId, setSelectedRowId] = useState<string>("plot-001");
-  const [selectAll, setSelectAll] = useState(false);
+  const [depthCm, setDepthCm] = useState(-14.5);
+  const [tableNotice, setTableNotice] = useState<string | null>(null);
   const [textInputValue, setTextInputValue] = useState("FARO 44 (Sippi)");
   const [textErrorValue, setTextErrorValue] = useState("SENS-FAULT-INVALID");
 
   return (
     <div className="min-h-screen bg-background text-foreground font-sans antialiased pb-24">
-      {/* Top Header Bar */}
+      {/* Top Reference Header */}
       <header className="border-b border-border bg-card sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-control bg-brand flex items-center justify-center text-brand-foreground">
+            <div className="size-8 rounded-control bg-brand flex items-center justify-center text-brand-foreground">
               <IconLeaf size={18} stroke={1.5} />
             </div>
-            <div>
+            <div className="flex items-center gap-2">
               <span className="font-medium text-base tracking-tight text-foreground">
                 CarbonTensor
               </span>
-              <span className="ml-2 text-xs font-mono font-medium px-2 py-0.5 rounded-pill bg-brand-muted text-brand border border-border">
-                Design System v2.0
+              <span className="text-xs font-mono font-medium px-2 py-0.5 rounded-pill bg-brand-muted text-brand border border-brand/20">
+                Design System v2.1
               </span>
             </div>
           </div>
@@ -56,654 +109,268 @@ export default function DesignSystemPage() {
           <div className="flex items-center gap-4">
             <Link
               href="/"
-              className="text-xs font-medium text-muted-foreground hover:text-foreground transition-colors duration-fast"
+              className="text-xs font-medium text-muted-foreground hover:text-foreground transition-brand"
             >
-              Public Site
+              Landing
             </Link>
             <Link
               href="/dashboard"
-              className="text-xs font-medium text-muted-foreground hover:text-foreground transition-colors duration-fast"
+              className="text-xs font-medium text-muted-foreground hover:text-foreground transition-brand"
             >
               Coop Dashboard
             </Link>
-            <div className="h-4 w-px bg-border" />
-            <span className="text-xs font-mono font-medium text-subtle">
-              Geist 400/500 • Tabler 1.5
+            <div className="h-4 w-px bg-border hidden sm:block" />
+            <span className="hidden sm:inline text-xs font-mono text-subtle">
+              Google Sans 400/500 • Tabler 1.5px
             </span>
           </div>
         </div>
       </header>
 
-      {/* Main Container */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 space-y-16">
-        
-        {/* Intro Banner */}
-        <section className="space-y-3 pb-8 border-b border-border">
-          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-pill text-xs font-mono font-medium bg-brand-muted text-brand border border-border">
-            <span>Canonical Token & Component Specification</span>
-          </div>
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 flex flex-col gap-14">
+        {/* Opening Statement */}
+        <section className="flex flex-col gap-2 pb-8 border-b border-border">
           <h1 className="text-3xl font-medium tracking-tight text-foreground">
-            Design System & Component Showcase
+            CarbonTensor Design System
           </h1>
-          <p className="text-base text-muted-foreground max-w-3xl leading-relaxed">
+          <p className="text-base font-normal text-muted-foreground max-w-3xl leading-relaxed">
             The tokens and components CarbonTensor is built from — all visual changes happen here first.
           </p>
         </section>
 
-        {/* 1. Color & Status Tokens */}
-        <section id="colors" className="space-y-6">
-          <div className="space-y-1">
-            <span className="text-xs font-mono font-medium uppercase tracking-wider text-muted-foreground">
-              01 • Palettes
-            </span>
+        {/* 1. Remit 3-Row Color System */}
+        <section id="colors" className="flex flex-col gap-6">
+          <div className="flex flex-col gap-1">
             <h2 className="text-2xl font-medium tracking-tight text-foreground">
-              Color & Status Tokens
+              Remit Three-Row Color Palette
             </h2>
             <p className="text-sm text-muted-foreground">
-              Disciplined forest green chrome, conversion action orange, calm neutral purple canvas, and verified WCAG AA status pairs.
+              Three semantic rows govern all surfaces, ink hierarchy, brand focus, and status states. Zero raw hexes in product components.
             </p>
           </div>
 
-          <div className="space-y-6">
-            {/* Brand & Accent Row */}
-            <div>
-              <h3 className="text-xs font-mono font-medium uppercase tracking-wider text-muted-foreground mb-3">
-                Brand & Action Tokens
-              </h3>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-                <div className="rounded-card border border-border bg-card p-3 space-y-2">
-                  <div className="h-12 w-full rounded-control bg-brand border border-border flex items-center justify-center text-brand-foreground text-xs font-mono font-medium">
-                    #0B4D25
-                  </div>
-                  <div>
-                    <div className="text-xs font-medium text-foreground">--brand</div>
-                    <div className="text-[11px] text-muted-foreground font-mono">Forest Green 700</div>
-                    <div className="text-[10px] text-subtle font-mono mt-0.5">Ratio: 8.1:1 (AAA)</div>
-                  </div>
+          {/* Row 1: Surfaces */}
+          <div className="flex flex-col gap-2.5">
+            <h3 className="text-xs font-mono font-medium uppercase tracking-wider text-muted-foreground">
+              Row 1 — Surfaces
+            </h3>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {[
+                { token: "--background", hex: "#F8F7FA", role: "Canvas backing", preview: "bg-background" },
+                { token: "--card", hex: "#FFFFFF", role: "Workspace & sidebar surface", preview: "bg-card" },
+                { token: "--muted", hex: "#F0EEF4", role: "Table headers & tabs", preview: "bg-muted" },
+                { token: "--border", hex: "#E2DFEA", role: "1px hairline dividers", preview: "bg-border" },
+              ].map((item) => (
+                <div key={item.token} className="rounded-card border border-border bg-card p-3 flex flex-col gap-2">
+                  <div className={cn("h-11 w-full rounded-control border border-border", item.preview)} />
+                  <div className="text-xs font-mono font-medium text-foreground">{item.token}</div>
+                  <div className="text-[11px] font-mono text-subtle">{item.hex} • {item.role}</div>
                 </div>
-
-                <div className="rounded-card border border-border bg-card p-3 space-y-2">
-                  <div className="h-12 w-full rounded-control bg-brand-hover border border-border flex items-center justify-center text-brand-foreground text-xs font-mono font-medium">
-                    #1B5C2D
-                  </div>
-                  <div>
-                    <div className="text-xs font-medium text-foreground">--brand-hover</div>
-                    <div className="text-[11px] text-muted-foreground font-mono">Green 600 Hover</div>
-                    <div className="text-[10px] text-subtle font-mono mt-0.5">Action hover state</div>
-                  </div>
-                </div>
-
-                <div className="rounded-card border border-border bg-card p-3 space-y-2">
-                  <div className="h-12 w-full rounded-control bg-brand-muted border border-border flex items-center justify-center text-brand text-xs font-mono font-medium">
-                    #EAF3ED
-                  </div>
-                  <div>
-                    <div className="text-xs font-medium text-foreground">--brand-muted</div>
-                    <div className="text-[11px] text-muted-foreground font-mono">Green 50 Tint</div>
-                    <div className="text-[10px] text-subtle font-mono mt-0.5">Active tabs & pills</div>
-                  </div>
-                </div>
-
-                <div className="rounded-card border border-border bg-card p-3 space-y-2">
-                  <div className="h-12 w-full rounded-control bg-chrome border border-border flex items-center justify-center text-brand-foreground text-xs font-mono font-medium">
-                    #07381A
-                  </div>
-                  <div>
-                    <div className="text-xs font-medium text-foreground">--chrome</div>
-                    <div className="text-[11px] text-muted-foreground font-mono">Green 800 Ground</div>
-                    <div className="text-[10px] text-subtle font-mono mt-0.5">Sidebar & top bar</div>
-                  </div>
-                </div>
-
-                <div className="rounded-card border border-border bg-card p-3 space-y-2">
-                  <div className="h-12 w-full rounded-control bg-accent border border-border flex items-center justify-center text-accent-foreground text-xs font-mono font-medium">
-                    #F15A24
-                  </div>
-                  <div>
-                    <div className="text-xs font-medium text-foreground">--accent</div>
-                    <div className="text-[11px] text-muted-foreground font-mono">Action Orange 500</div>
-                    <div className="text-[10px] text-subtle font-mono mt-0.5">Ratio: 3.6:1 (AA Lg)</div>
-                  </div>
-                </div>
-
-                <div className="rounded-card border border-border bg-card p-3 space-y-2">
-                  <div className="h-12 w-full rounded-control bg-accent-muted border border-border flex items-center justify-center text-accent text-xs font-mono font-medium">
-                    #FDF0EB
-                  </div>
-                  <div>
-                    <div className="text-xs font-medium text-foreground">--accent-muted</div>
-                    <div className="text-[11px] text-muted-foreground font-mono">Orange 50 Tint</div>
-                    <div className="text-[10px] text-subtle font-mono mt-0.5">Discrepancy pills</div>
-                  </div>
-                </div>
-              </div>
+              ))}
             </div>
+          </div>
 
-            {/* Canvas Neutrals Row */}
-            <div>
-              <h3 className="text-xs font-mono font-medium uppercase tracking-wider text-muted-foreground mb-3">
-                Calm Structural Neutrals
-              </h3>
-              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
-                <div className="rounded-card border border-border bg-card p-3 space-y-1.5">
-                  <div className="h-10 w-full rounded-control bg-background border border-border" />
-                  <div className="text-xs font-medium text-foreground">--background</div>
-                  <div className="text-[10px] text-muted-foreground font-mono">#F8F7FA</div>
+          {/* Row 2: Ink & Brand */}
+          <div className="flex flex-col gap-2.5">
+            <h3 className="text-xs font-mono font-medium uppercase tracking-wider text-muted-foreground">
+              Row 2 — Ink &amp; Brand
+            </h3>
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+              {[
+                { token: "--foreground", hex: "#161321", role: "Primary ink (16.6:1)", preview: "bg-foreground text-card" },
+                { token: "--muted-foreground", hex: "#484368", role: "Body & headers (7.8:1)", preview: "bg-muted-foreground text-card" },
+                { token: "--subtle", hex: "#685E8A", role: "Metadata (4.9:1)", preview: "bg-subtle text-card" },
+                { token: "--brand", hex: "#0B4D25", role: "Primary brand & active edge", preview: "bg-brand text-brand-foreground" },
+                { token: "--accent", hex: "#F15A24", role: "Conversion CTA trigger", preview: "bg-accent text-accent-foreground" },
+              ].map((item) => (
+                <div key={item.token} className="rounded-card border border-border bg-card p-3 flex flex-col gap-2">
+                  <div className={cn("h-11 w-full rounded-control border border-border flex items-center justify-center text-[11px] font-mono", item.preview)}>
+                    {item.hex}
+                  </div>
+                  <div className="text-xs font-mono font-medium text-foreground">{item.token}</div>
+                  <div className="text-[11px] font-mono text-subtle">{item.role}</div>
                 </div>
-                <div className="rounded-card border border-border bg-card p-3 space-y-1.5">
-                  <div className="h-10 w-full rounded-control bg-card border border-border" />
-                  <div className="text-xs font-medium text-foreground">--card</div>
-                  <div className="text-[10px] text-muted-foreground font-mono">#FFFFFF</div>
-                </div>
-                <div className="rounded-card border border-border bg-card p-3 space-y-1.5">
-                  <div className="h-10 w-full rounded-control bg-muted border border-border" />
-                  <div className="text-xs font-medium text-foreground">--muted</div>
-                  <div className="text-[10px] text-muted-foreground font-mono">#F0EEF4</div>
-                </div>
-                <div className="rounded-card border border-border bg-card p-3 space-y-1.5">
-                  <div className="h-10 w-full rounded-control bg-border" />
-                  <div className="text-xs font-medium text-foreground">--border</div>
-                  <div className="text-[10px] text-muted-foreground font-mono">#E2DFEA</div>
-                </div>
-                <div className="rounded-card border border-border bg-card p-3 space-y-1.5">
-                  <div className="h-10 w-full rounded-control bg-foreground" />
-                  <div className="text-xs font-medium text-foreground">--foreground</div>
-                  <div className="text-[10px] text-muted-foreground font-mono">#161321 (16.6:1)</div>
-                </div>
-                <div className="rounded-card border border-border bg-card p-3 space-y-1.5">
-                  <div className="h-10 w-full rounded-control bg-muted-foreground" />
-                  <div className="text-xs font-medium text-foreground">--muted-foreground</div>
-                  <div className="text-[10px] text-muted-foreground font-mono">#484368 (7.8:1)</div>
-                </div>
-                <div className="rounded-card border border-border bg-card p-3 space-y-1.5">
-                  <div className="h-10 w-full rounded-control bg-subtle" />
-                  <div className="text-xs font-medium text-foreground">--subtle</div>
-                  <div className="text-[10px] text-muted-foreground font-mono">#685E8A (4.9:1)</div>
-                </div>
-              </div>
+              ))}
             </div>
+          </div>
 
-            {/* High-Contrast Status Pairs */}
-            <div>
-              <h3 className="text-xs font-mono font-medium uppercase tracking-wider text-muted-foreground mb-3">
-                Semantic Status Pairs (High-Contrast Tokens)
-              </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                <div className="rounded-card border border-border bg-card p-4 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-mono font-medium text-muted-foreground">Status: Success</span>
-                    <span className="text-[11px] font-mono text-subtle">7.1:1 (AAA)</span>
-                  </div>
-                  <div className="px-3 py-1.5 rounded-pill bg-status-success-bg text-status-success-fg border border-border flex items-center justify-between text-xs font-medium">
-                    <span className="flex items-center gap-1.5">
-                      <IconCheck size={14} stroke={1.5} />
-                      AWD COMPLIANT
-                    </span>
-                    <span className="text-[10px] font-mono">VALID</span>
-                  </div>
-                  <p className="text-[11px] text-muted-foreground">
-                    Applied to verified dry-downs, settled disbursements, and active cooperative unions.
-                  </p>
+          {/* Row 3: Status */}
+          <div className="flex flex-col gap-2.5">
+            <h3 className="text-xs font-mono font-medium uppercase tracking-wider text-muted-foreground">
+              Row 3 — Status (--status-*)
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className="rounded-card border border-border bg-card p-4 flex flex-col gap-2.5">
+                <div className="flex items-center justify-between text-xs font-mono text-muted-foreground">
+                  <span>Success</span>
+                  <span>7.1:1 AAA</span>
                 </div>
-
-                <div className="rounded-card border border-border bg-card p-4 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-mono font-medium text-muted-foreground">Status: Warning</span>
-                    <span className="text-[11px] font-mono text-subtle">6.4:1 (AAA)</span>
-                  </div>
-                  <div className="px-3 py-1.5 rounded-pill bg-status-warning-bg text-status-warning-fg border border-border flex items-center justify-between text-xs font-medium">
-                    <span className="flex items-center gap-1.5">
-                      <IconAlertTriangle size={14} stroke={1.5} />
-                      SENSOR FAULT
-                    </span>
-                    <span className="text-[10px] font-mono">SUSPICIOUS</span>
-                  </div>
-                  <p className="text-[11px] text-muted-foreground">
-                    Applied to telemetry fluctuations, pending VVB audits, and radar moisture discrepancies.
-                  </p>
+                <Badge status="COMPLIANT" withDot />
+                <p className="text-[11px] text-muted-foreground">Verified AWD dry-downs, settled sandbox payouts, active unions.</p>
+              </div>
+              <div className="rounded-card border border-border bg-card p-4 flex flex-col gap-2.5">
+                <div className="flex items-center justify-between text-xs font-mono text-muted-foreground">
+                  <span>Warning</span>
+                  <span>6.4:1 AAA</span>
                 </div>
-
-                <div className="rounded-card border border-border bg-card p-4 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-mono font-medium text-muted-foreground">Status: Error</span>
-                    <span className="text-[11px] font-mono text-subtle">8.2:1 (AAA)</span>
-                  </div>
-                  <div className="px-3 py-1.5 rounded-pill bg-status-error-bg text-status-error-fg border border-border flex items-center justify-between text-xs font-medium">
-                    <span className="flex items-center gap-1.5">
-                      <IconAlertOctagon size={14} stroke={1.5} />
-                      FLOODING VIOLATION
-                    </span>
-                    <span className="text-[10px] font-mono">REJECTED</span>
-                  </div>
-                  <p className="text-[11px] text-muted-foreground">
-                    Applied to continuous submersion exceeding 21 days, failed banking payouts, and rejected data.
-                  </p>
+                <Badge status="SENSOR_FAULT" withDot />
+                <p className="text-[11px] text-muted-foreground">Piezometer bounds warnings, pending audits, SAR moisture discrepancies.</p>
+              </div>
+              <div className="rounded-card border border-border bg-card p-4 flex flex-col gap-2.5">
+                <div className="flex items-center justify-between text-xs font-mono text-muted-foreground">
+                  <span>Error</span>
+                  <span>8.2:1 AAA</span>
                 </div>
-
-                <div className="rounded-card border border-border bg-card p-4 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-mono font-medium text-muted-foreground">Status: Info</span>
-                    <span className="text-[11px] font-mono text-subtle">7.4:1 (AAA)</span>
-                  </div>
-                  <div className="px-3 py-1.5 rounded-pill bg-status-info-bg text-status-info-fg border border-border flex items-center justify-between text-xs font-medium">
-                    <span className="flex items-center gap-1.5">
-                      <IconInfoCircle size={14} stroke={1.5} />
-                      SAR RADAR CHECK
-                    </span>
-                    <span className="text-[10px] font-mono">SAMPLE</span>
-                  </div>
-                  <p className="text-[11px] text-muted-foreground">
-                    Applied to Sentinel-1 satellite radar cross-checks and Access Bank sandbox simulation notices.
-                  </p>
+                <Badge status="NON_COMPLIANT" withDot />
+                <p className="text-[11px] text-muted-foreground">Continuous flooding &gt;21d, failed transfers, rejected observations.</p>
+              </div>
+              <div className="rounded-card border border-border bg-card p-4 flex flex-col gap-2.5">
+                <div className="flex items-center justify-between text-xs font-mono text-muted-foreground">
+                  <span>Info</span>
+                  <span>7.4:1 AAA</span>
                 </div>
+                <Badge status="SUBMITTED_TO_REGISTRY" withDot />
+                <p className="text-[11px] text-muted-foreground">Fallow/harvested states, registry reviews, sandbox environment notices.</p>
               </div>
             </div>
           </div>
         </section>
 
-        {/* 2. Typography & Tabular Figures */}
-        <section id="typography" className="space-y-6 pt-6 border-t border-border">
-          <div className="space-y-1">
-            <span className="text-xs font-mono font-medium uppercase tracking-wider text-muted-foreground">
-              02 • Typography
-            </span>
+        {/* 2. Typography & Geometry */}
+        <section id="typography" className="flex flex-col gap-6 pt-8 border-t border-border">
+          <div className="flex flex-col gap-1">
             <h2 className="text-2xl font-medium tracking-tight text-foreground">
-              Geist Scale & Tabular Numeric Precision
+              Google Sans Scale &amp; Tabular Figures
             </h2>
             <p className="text-sm text-muted-foreground">
-              Weights strictly limited to 400 (Regular) and 500 (Medium). Monospace with tabular numerals to prevent layout jitter on decimal telemetry and currencies.
+              Strictly Google Sans + Google Sans Code in weights 400 (Regular) and 500 (Medium) only.
             </p>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            {/* Type Scale Showcase (7 cols) */}
-            <div className="lg:col-span-7 rounded-card border border-border bg-card p-6 space-y-5">
-              <div className="pb-3 border-b border-border flex items-center justify-between">
-                <span className="text-xs font-mono font-medium text-muted-foreground">Type Hierarchy</span>
-                <span className="text-xs font-mono text-subtle">Weights 400 & 500 strictly</span>
-              </div>
-
-              <div className="space-y-4">
-                <div className="space-y-1">
-                  <div className="text-[11px] font-mono text-muted-foreground">Display • 36px • Weight 500</div>
-                  <div className="text-3xl sm:text-4xl font-medium tracking-tight text-foreground">
-                    Scalable AWD MRV Verification
-                  </div>
-                </div>
-
-                <div className="space-y-1">
-                  <div className="text-[11px] font-mono text-muted-foreground">H1 • 30px • Weight 500</div>
-                  <div className="text-2xl sm:text-3xl font-medium tracking-tight text-foreground">
-                    Kebbi Rice Farming Union Cohort
-                  </div>
-                </div>
-
-                <div className="space-y-1">
-                  <div className="text-[11px] font-mono text-muted-foreground">H2 • 24px • Weight 500</div>
-                  <div className="text-xl sm:text-2xl font-medium tracking-tight text-foreground">
-                    Independent Verifier Anomaly Queue
-                  </div>
-                </div>
-
-                <div className="space-y-1">
-                  <div className="text-[11px] font-mono text-muted-foreground">H3 • 18px • Weight 500</div>
-                  <div className="text-lg font-medium text-foreground">
-                    Access Bank Sandbox Settlement Ledger
-                  </div>
-                </div>
-
-                <div className="space-y-1">
-                  <div className="text-[11px] font-mono text-muted-foreground">Body • 15px • Weight 400</div>
-                  <p className="text-sm sm:text-base font-normal text-muted-foreground leading-relaxed">
-                    Perforated Pani pipes installed across contiguous smallholder paddies record water level drawdowns to -15 cm, verifying soil aeration without manual tampering.
-                  </p>
-                </div>
-
-                <div className="space-y-1">
-                  <div className="text-[11px] font-mono text-muted-foreground">Caption / Microcopy • 12px • Weight 500</div>
-                  <div className="text-xs font-medium uppercase tracking-wider text-subtle">
-                    Argungu Cluster • Rima River Basin • 2026 Wet Season Cycle
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Tabular Data Showcase (5 cols) */}
-            <div className="lg:col-span-5 rounded-card border border-border bg-card p-6 space-y-4 flex flex-col justify-between">
+            <div className="lg:col-span-7 rounded-card border border-border bg-card p-6 flex flex-col gap-4">
               <div>
-                <div className="pb-3 border-b border-border flex items-center justify-between">
-                  <span className="text-xs font-mono font-medium text-muted-foreground">Geist Mono Data Tokens</span>
-                  <span className="text-xs font-mono text-brand">tabular-nums</span>
-                </div>
-
-                <div className="mt-4 space-y-3 font-mono text-xs">
-                  <div className="p-3 rounded-control bg-background border border-border flex items-center justify-between">
-                    <span className="text-muted-foreground">Aeration Level:</span>
-                    <span className="tabular-nums font-medium text-brand text-sm">-15.4 cm</span>
-                  </div>
-                  <div className="p-3 rounded-control bg-background border border-border flex items-center justify-between">
-                    <span className="text-muted-foreground">Flooding Violation:</span>
-                    <span className="tabular-nums font-medium text-status-error-fg text-sm">+4.8 cm</span>
-                  </div>
-                  <div className="p-3 rounded-control bg-background border border-border flex items-center justify-between">
-                    <span className="text-muted-foreground">Total Enrolled Area:</span>
-                    <span className="tabular-nums font-medium text-foreground text-sm">3,420.00 ha</span>
-                  </div>
-                  <div className="p-3 rounded-control bg-background border border-border flex items-center justify-between">
-                    <span className="text-muted-foreground">Avoided Methane:</span>
-                    <span className="tabular-nums font-medium text-foreground text-sm">18,400.00 tCO₂e (est.)</span>
-                  </div>
-                  <div className="p-3 rounded-control bg-background border border-border flex items-center justify-between">
-                    <span className="text-muted-foreground">Smallholder Dividend:</span>
-                    <span className="tabular-nums font-medium text-foreground text-sm">₦58,912,000.00</span>
-                  </div>
-                  <div className="p-3 rounded-control bg-background border border-border flex items-center justify-between">
-                    <span className="text-muted-foreground">Piezometer Serial:</span>
-                    <span className="font-medium text-subtle">SENS-KB-001</span>
-                  </div>
-                  <div className="p-3 rounded-control bg-background border border-border flex items-center justify-between">
-                    <span className="text-muted-foreground">Audit Hash:</span>
-                    <span className="font-medium text-subtle text-[11px] truncate max-w-[180px]">e7b91d...58fa21</span>
-                  </div>
+                <div className="text-[11px] font-mono text-subtle">Display • 36px • 500</div>
+                <div className="text-3xl sm:text-4xl font-medium tracking-tight text-foreground">
+                  Measure paddy water levels.
                 </div>
               </div>
+              <div>
+                <div className="text-[11px] font-mono text-subtle">H1 • 28px • 500</div>
+                <div className="text-2xl font-medium tracking-tight text-foreground">
+                  Kebbi Green Rice Growers Union
+                </div>
+              </div>
+              <div>
+                <div className="text-[11px] font-mono text-subtle">Body • 15px • 400</div>
+                <p className="text-sm sm:text-base font-normal text-muted-foreground leading-relaxed">
+                  Perforated Pani pipes track drawdown to -15.0 cm so methane formation halts without reducing smallholder rice yields.
+                </p>
+              </div>
+            </div>
 
-              <div className="pt-3 border-t border-border text-[11px] text-muted-foreground font-mono">
-                Tabular numeric alignment ensures zero horizontal jitter during real-time streaming updates.
+            <div className="lg:col-span-5 rounded-card border border-border bg-card p-6 flex flex-col justify-between gap-3 font-mono text-xs">
+              <div className="pb-2 border-b border-border flex items-center justify-between text-muted-foreground">
+                <span>Google Sans Code • tabular-nums</span>
+                <span className="text-brand">400 / 500</span>
+              </div>
+              <div className="p-2.5 rounded-control bg-background border border-border flex items-center justify-between">
+                <span className="text-muted-foreground">Aeration Depth:</span>
+                <span className="tabular-nums font-medium text-brand">-15.4 cm</span>
+              </div>
+              <div className="p-2.5 rounded-control bg-background border border-border flex items-center justify-between">
+                <span className="text-muted-foreground">Avoided Methane:</span>
+                <span className="tabular-nums font-medium text-foreground">18,400.00 tCO₂e (est.)</span>
+              </div>
+              <div className="p-2.5 rounded-control bg-background border border-border flex items-center justify-between">
+                <span className="text-muted-foreground">Farmer Pool (70%):</span>
+                <span className="tabular-nums font-medium text-foreground">₦58,912,000.00</span>
               </div>
             </div>
           </div>
         </section>
 
-        {/* 3. Spacing & Radius */}
-        <section id="geometry" className="space-y-6 pt-6 border-t border-border">
-          <div className="space-y-1">
-            <span className="text-xs font-mono font-medium uppercase tracking-wider text-muted-foreground">
-              03 • Geometry
-            </span>
+        {/* 3. Buttons, Motion & Form Controls */}
+        <section id="controls" className="flex flex-col gap-6 pt-8 border-t border-border">
+          <div className="flex flex-col gap-1">
             <h2 className="text-2xl font-medium tracking-tight text-foreground">
-              Corner Radius & Spacing Foundation
+              Controls, Focus Rings &amp; Motion Tokens
             </h2>
             <p className="text-sm text-muted-foreground">
-              Crisp 6px control radius, 8px container radius, and 9999px status pill constraint. Zero ungrounded rounded-2xl cards.
+              150ms / 200ms cubic-bezier(0.16, 1, 0.3, 1), icon slide micro-interaction, zero hover shadows.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-            <div className="rounded-card border border-border bg-card p-5 space-y-3">
-              <div className="flex items-center justify-between text-xs font-mono">
-                <span className="font-medium text-foreground">--radius-control: 6px</span>
-                <span className="text-muted-foreground">rounded-md</span>
-              </div>
-              <div className="h-16 rounded-control bg-muted border border-border flex items-center justify-center text-xs font-mono text-muted-foreground">
-                Buttons, Text Inputs, Dropdowns
-              </div>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                Applied to all interactive inputs, search fields, and action buttons to align with Tabler icon geometry.
-              </p>
+          <div className="rounded-card border border-border bg-card p-6 flex flex-col gap-6">
+            <div className="flex flex-wrap items-center gap-3">
+              <Button variant="primary">
+                <span>Open Dashboard</span>
+                <IconArrowRight size={15} stroke={1.5} className="transition-transform duration-fast group-hover:translate-x-1" />
+              </Button>
+              <Button variant="accent" onClick={() => setIsModalOpen(true)}>
+                <IconPlus size={15} stroke={1.5} />
+                <span>Enroll New Plot</span>
+              </Button>
+              <Button variant="outline">
+                <IconRefresh size={15} stroke={1.5} />
+                <span>Refresh Telemetry</span>
+              </Button>
+              <Button variant="danger">
+                <IconTrash size={15} stroke={1.5} />
+                <span>Deactivate Plot</span>
+              </Button>
             </div>
 
-            <div className="rounded-card border border-border bg-card p-5 space-y-3">
-              <div className="flex items-center justify-between text-xs font-mono">
-                <span className="font-medium text-foreground">--radius-card: 8px</span>
-                <span className="text-muted-foreground">rounded-lg</span>
-              </div>
-              <div className="h-16 rounded-card bg-muted border border-border flex items-center justify-center text-xs font-mono text-muted-foreground">
-                Cards, Data Tables, Modals
-              </div>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                Applied to all surface panels, data containers, and modal dialogs. Clean, disciplined, non-circular corners.
-              </p>
-            </div>
-
-            <div className="rounded-card border border-border bg-card p-5 space-y-3">
-              <div className="flex items-center justify-between text-xs font-mono">
-                <span className="font-medium text-foreground">--radius-pill: 9999px</span>
-                <span className="text-muted-foreground">rounded-full</span>
-              </div>
-              <div className="h-16 flex items-center justify-center">
-                <div className="px-4 py-2 rounded-pill bg-brand-muted border border-border text-xs font-mono font-medium text-brand">
-                  Status Pills & Filter Chips Only
-                </div>
-              </div>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                Restricted strictly to status tags and notification pips. Never applied to primary buttons or cards.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* 4. Buttons & Micro-Interactions */}
-        <section id="buttons" className="space-y-6 pt-6 border-t border-border">
-          <div className="space-y-1">
-            <span className="text-xs font-mono font-medium uppercase tracking-wider text-muted-foreground">
-              04 • Interactive Actions
-            </span>
-            <h2 className="text-2xl font-medium tracking-tight text-foreground">
-              Buttons & Micro-Interactions
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              Tabler icons (1.5px stroke), subtle icon hover slide (`translate-x-0.5`), visible keyboard focus rings (`focus-visible:ring-2`), and zero hover shadows.
-            </p>
-          </div>
-
-          <div className="rounded-card border border-border bg-card p-6 space-y-6">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-              {/* Primary Brand Button */}
-              <div className="space-y-2">
-                <span className="text-xs font-mono text-muted-foreground">Primary Brand</span>
-                <button
-                  type="button"
-                  className="group w-full h-10 px-4 rounded-control text-xs font-medium text-brand-foreground bg-brand hover:bg-brand-hover active:bg-brand transition-colors duration-fast flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
-                >
-                  <span>View Dashboard</span>
-                  <IconArrowRight size={15} stroke={1.5} className="group-hover:translate-x-0.5 transition-transform duration-fast" />
-                </button>
-              </div>
-
-              {/* Conversion Accent Button */}
-              <div className="space-y-2">
-                <span className="text-xs font-mono text-muted-foreground">Conversion Accent</span>
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(true)}
-                  className="group w-full h-10 px-4 rounded-control text-xs font-medium text-accent-foreground bg-accent hover:bg-accent-hover active:bg-accent transition-colors duration-fast flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
-                >
-                  <IconPlus size={15} stroke={1.5} />
-                  <span>Enroll New Plot</span>
-                </button>
-              </div>
-
-              {/* Secondary Muted Button */}
-              <div className="space-y-2">
-                <span className="text-xs font-mono text-muted-foreground">Secondary Muted</span>
-                <button
-                  type="button"
-                  className="w-full h-10 px-4 rounded-control text-xs font-medium text-foreground bg-muted hover:bg-border active:bg-muted transition-colors duration-fast flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2"
-                >
-                  <IconDeviceAnalytics size={15} stroke={1.5} className="text-muted-foreground" />
-                  <span>Inspect Sensor</span>
-                </button>
-              </div>
-
-              {/* Outline Neutral Button */}
-              <div className="space-y-2">
-                <span className="text-xs font-mono text-muted-foreground">Outline Neutral</span>
-                <button
-                  type="button"
-                  className="w-full h-10 px-4 rounded-control text-xs font-medium text-foreground bg-card border border-border hover:bg-background hover:border-foreground/30 active:bg-card transition-colors duration-fast flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2"
-                >
-                  <IconRefresh size={15} stroke={1.5} className="text-muted-foreground" />
-                  <span>Refresh Telemetry</span>
-                </button>
-              </div>
-
-              {/* Destructive Action Button */}
-              <div className="space-y-2">
-                <span className="text-xs font-mono text-muted-foreground">Destructive</span>
-                <button
-                  type="button"
-                  className="w-full h-10 px-4 rounded-control text-xs font-medium text-status-error-fg bg-status-error-bg border border-border hover:bg-status-error-bg/80 transition-colors duration-fast flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-status-error-fg focus-visible:ring-offset-2"
-                >
-                  <IconTrash size={15} stroke={1.5} />
-                  <span>Deactivate Plot</span>
-                </button>
-              </div>
-            </div>
-
-            <div className="pt-4 border-t border-border flex flex-wrap items-center justify-between text-xs text-muted-foreground font-mono">
-              <span>Interactive Invariants: Zero hover:shadow-*. Explicit focus-visible ring on all triggers.</span>
-              <span className="text-brand">Tabler Stroke: 1.5px constant</span>
-            </div>
-          </div>
-        </section>
-
-        {/* 5. Form Controls & Segmented Tabs */}
-        <section id="forms" className="space-y-6 pt-6 border-t border-border">
-          <div className="space-y-1">
-            <span className="text-xs font-mono font-medium uppercase tracking-wider text-muted-foreground">
-              05 • Inputs & Controls
-            </span>
-            <h2 className="text-2xl font-medium tracking-tight text-foreground">
-              Form Controls & Segmented Tabs
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              Labels always positioned above inputs, crisp 6px radius, inline error states with specific error messages, and tactile switch toggles.
-            </p>
-          </div>
-
-          <div className="rounded-card border border-border bg-card p-6 space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {/* Text Input with Leading Icon */}
-              <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-foreground">
-                  Rice Variety (Combobox Input)
-                </label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-muted-foreground">
-                    <IconLeaf size={16} stroke={1.5} />
-                  </div>
-                  <input
-                    type="text"
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 pt-4 border-t border-border">
+              <FieldGroup>
+                <Field>
+                  <FieldLabel htmlFor="ds-variety">Rice Variety</FieldLabel>
+                  <Input
+                    id="ds-variety"
                     value={textInputValue}
                     onChange={(e) => setTextInputValue(e.target.value)}
-                    className="w-full h-10 pl-9 pr-3 text-xs font-normal rounded-control border border-border bg-card text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:border-brand transition-colors duration-fast"
-                    placeholder="Enter certified seed variety..."
                   />
-                </div>
-                <p className="text-[11px] text-muted-foreground">FARO varieties recommended for Kebbi irrigated AWD.</p>
-              </div>
+                  <FieldDescription>Certified Kebbi AWD cultivar.</FieldDescription>
+                </Field>
+              </FieldGroup>
 
-              {/* Select Dropdown */}
-              <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-foreground">
-                  Piezometer Ingestion Status
-                </label>
-                <select className="w-full h-10 px-3 text-xs font-normal rounded-control border border-border bg-card text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:border-brand transition-colors duration-fast">
-                  <option value="ALL">All Validated Readings (120/120)</option>
-                  <option value="AERATED">Aerated Threshold (-15 cm)</option>
-                  <option value="SUBMERGED">Submerged Re-flooding (+5 cm)</option>
-                  <option value="ANOMALY">Flagged Sensor Anomalies</option>
-                </select>
-                <p className="text-[11px] text-muted-foreground">Telemetry queries filter hydrostatic depth.</p>
-              </div>
-
-              {/* Date Input */}
-              <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-foreground">
-                  Cycle Planting Date
-                </label>
-                <input
-                  type="date"
-                  defaultValue="2026-06-15"
-                  className="w-full h-10 px-3 text-xs font-mono font-normal rounded-control border border-border bg-card text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:border-brand transition-colors duration-fast"
-                />
-                <p className="text-[11px] text-muted-foreground">Start of 2026 wet season aeration cycle.</p>
-              </div>
-
-              {/* Input with Inline Error State */}
-              <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-foreground">
-                  Sensor Serial Code (Error State)
-                </label>
-                <input
-                  type="text"
+              <Field invalid>
+                <FieldLabel htmlFor="ds-sensor-err">Sensor Serial (Invalid)</FieldLabel>
+                <Input
+                  id="ds-sensor-err"
+                  aria-invalid="true"
                   value={textErrorValue}
                   onChange={(e) => setTextErrorValue(e.target.value)}
-                  className="w-full h-10 px-3 text-xs font-mono font-normal rounded-control border border-status-error-fg bg-status-error-bg/30 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-status-error-fg transition-colors duration-fast"
                 />
-                <div className="flex items-center gap-1.5 text-[11px] text-status-error-fg">
-                  <IconAlertOctagon size={13} stroke={1.5} />
-                  <span>Invalid format. Must match SENS-KB-[0-9]{'{3}'}.</span>
-                </div>
-              </div>
+                <FieldError>Expected SENS-KB-### format.</FieldError>
+              </Field>
 
-              {/* Tactile Switch Toggle */}
-              <div className="space-y-2">
-                <span className="block text-xs font-medium text-foreground">
-                  Automated SAR Cross-Check Feed
-                </span>
-                <div className="flex items-center justify-between p-3 rounded-control border border-border bg-background">
-                  <div className="space-y-0.5">
-                    <span className="text-xs font-medium text-foreground">Sentinel-1 Sync</span>
-                    <span className="block text-[11px] text-muted-foreground">Poll 12-day orbital pass</span>
-                  </div>
+              <div className="flex flex-col gap-3">
+                <Tabs value={activeTab} onValueChange={setActiveTab}>
+                  <TabsList className="grid grid-cols-3 w-full">
+                    <TabsTrigger value="cooperative">Coop</TabsTrigger>
+                    <TabsTrigger value="verifier">Verifier</TabsTrigger>
+                    <TabsTrigger value="finance">Finance</TabsTrigger>
+                  </TabsList>
+                </Tabs>
+                <div className="flex items-center justify-between p-2.5 rounded-control border border-border bg-background">
+                  <span className="text-xs font-medium text-foreground">Sentinel-1 Sync</span>
                   <button
                     type="button"
                     role="switch"
                     aria-checked={isSwitchOn}
                     onClick={() => setIsSwitchOn(!isSwitchOn)}
-                    className={`w-11 h-6 rounded-pill transition-colors duration-fast p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
+                    className={cn(
+                      "w-11 h-6 rounded-pill p-0.5 transition-colors duration-fast cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
                       isSwitchOn ? "bg-brand" : "bg-border"
-                    }`}
+                    )}
                   >
-                    <div
-                      className={`w-5 h-5 rounded-pill bg-card shadow-xs transition-transform duration-fast ${
+                    <span
+                      className={cn(
+                        "block size-5 rounded-pill bg-card transition-transform duration-fast",
                         isSwitchOn ? "translate-x-5" : "translate-x-0"
-                      }`}
+                      )}
                     />
-                  </button>
-                </div>
-              </div>
-
-              {/* Segmented Control Tabs */}
-              <div className="space-y-2">
-                <span className="block text-xs font-medium text-foreground">
-                  Active Persona Switcher
-                </span>
-                <div className="p-1 rounded-control border border-border bg-background grid grid-cols-3 gap-1">
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("cooperative")}
-                    className={`h-8 rounded-[4px] text-xs font-medium transition-colors duration-fast ${
-                      activeTab === "cooperative"
-                        ? "bg-card text-foreground border border-border shadow-xs"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    Cooperative
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("verifier")}
-                    className={`h-8 rounded-[4px] text-xs font-medium transition-colors duration-fast ${
-                      activeTab === "verifier"
-                        ? "bg-card text-foreground border border-border shadow-xs"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    Verifier
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("finance")}
-                    className={`h-8 rounded-[4px] text-xs font-medium transition-colors duration-fast ${
-                      activeTab === "finance"
-                        ? "bg-card text-foreground border border-border shadow-xs"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    Finance
                   </button>
                 </div>
               </div>
@@ -711,357 +378,268 @@ export default function DesignSystemPage() {
           </div>
         </section>
 
-        {/* 6. App Mode Primitives & All 4 Data States */}
-        <section id="app-primitives" className="space-y-6 pt-6 border-t border-border">
-          <div className="space-y-1">
-            <span className="text-xs font-mono font-medium uppercase tracking-wider text-muted-foreground">
-              06 • App Primitives & States
-            </span>
+        {/* 4. Custom Light Navigation Rail + Interactive 3D Hydrology Specimen */}
+        <section id="shell-and-3d" className="flex flex-col gap-6 pt-8 border-t border-border">
+          <div className="flex flex-col gap-1">
             <h2 className="text-2xl font-medium tracking-tight text-foreground">
-              App Mode Primitives & The 4 Designed Data States
+              Custom Light Sidebar Rail &amp; Interactive 3D Cutaway
             </h2>
             <p className="text-sm text-muted-foreground">
-              Collapsible sidebar navigation rail with active edge markers, sticky-header data table, and a side-by-side showcase of Loading, Empty, Error, and Populated states.
+              Crisp --card sidebar with 3px --brand active edge marker, paired with the demand-driven 3D AWD Paddy Hydrology Cutaway.
             </p>
           </div>
 
-          {/* Sub-Showcase A: Sidebar Rail & Sticky Data Table */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            
-            {/* Sidebar Rail Preview (4 cols) */}
-            <div className="lg:col-span-4 rounded-card border border-border bg-chrome text-brand-foreground p-4 space-y-4 flex flex-col justify-between">
-              <div className="space-y-4">
-                <div className="flex items-center justify-between pb-3 border-b border-border/20">
-                  <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-control bg-brand flex items-center justify-center text-brand-foreground">
-                      <IconLeaf size={16} stroke={1.5} />
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+            {/* Light Sidebar Rail Specimen */}
+            <div
+              className={cn(
+                "rounded-card border border-border bg-card p-3 flex flex-col justify-between transition-all duration-base ease-brand",
+                isRailCollapsed ? "lg:col-span-2" : "lg:col-span-4"
+              )}
+            >
+              <div className="flex flex-col gap-4">
+                <div className="flex items-center justify-between pb-3 border-b border-border">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <div className="size-7 rounded-control bg-brand text-brand-foreground flex items-center justify-center shrink-0">
+                      <IconLeaf size={15} stroke={1.5} />
                     </div>
-                    {!isSidebarRailCollapsed && (
-                      <span className="text-xs font-medium tracking-tight">CarbonTensor Rail</span>
+                    {!isRailCollapsed && (
+                      <div className="min-w-0">
+                        <div className="text-xs font-medium text-foreground truncate">Kebbi Green Union</div>
+                        <div className="text-[10px] font-mono text-subtle truncate">KGG-COOP-049</div>
+                      </div>
                     )}
                   </div>
                   <button
                     type="button"
-                    onClick={() => setIsSidebarRailCollapsed(!isSidebarRailCollapsed)}
-                    className="p-1 rounded-control text-brand-muted hover:text-brand-foreground hover:bg-brand/30 transition-colors"
-                    title={isSidebarRailCollapsed ? "Expand Rail" : "Collapse Rail"}
+                    onClick={() => setIsRailCollapsed(!isRailCollapsed)}
+                    aria-label={isRailCollapsed ? "Expand rail" : "Collapse rail"}
+                    className="p-1.5 rounded-control text-muted-foreground hover:bg-muted hover:text-foreground transition-brand cursor-pointer"
                   >
-                    {isSidebarRailCollapsed ? (
-                      <IconLayoutSidebarLeftExpand size={16} stroke={1.5} />
+                    {isRailCollapsed ? (
+                      <IconLayoutSidebarLeftExpand size={15} stroke={1.5} />
                     ) : (
-                      <IconLayoutSidebarLeftCollapse size={16} stroke={1.5} />
+                      <IconLayoutSidebarLeftCollapse size={15} stroke={1.5} />
                     )}
                   </button>
                 </div>
 
-                {/* Navigation Items with 3px Brand Edge Marker */}
-                <nav className="space-y-1">
-                  <div className="relative flex items-center gap-2.5 px-3 py-2 rounded-control bg-brand/40 text-brand-foreground text-xs font-medium">
-                    {/* Active Edge Marker */}
-                    <div className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-pill bg-brand-muted" />
-                    <IconBuildingCommunity size={16} stroke={1.5} className="shrink-0" />
-                    {!isSidebarRailCollapsed && <span>Cooperative Hub</span>}
-                  </div>
-
-                  <div className="flex items-center gap-2.5 px-3 py-2 rounded-control text-brand-muted hover:text-brand-foreground hover:bg-brand/20 text-xs font-normal transition-colors">
-                    <IconSatellite size={16} stroke={1.5} className="shrink-0 text-brand-muted" />
-                    {!isSidebarRailCollapsed && <span>MRV Verifier</span>}
-                  </div>
-
-                  <div className="flex items-center gap-2.5 px-3 py-2 rounded-control text-brand-muted hover:text-brand-foreground hover:bg-brand/20 text-xs font-normal transition-colors">
-                    <IconDroplet size={16} stroke={1.5} className="shrink-0 text-brand-muted" />
-                    {!isSidebarRailCollapsed && <span>Finance & Payouts</span>}
-                  </div>
-                </nav>
-              </div>
-
-              <div className="pt-3 border-t border-border/20 text-[11px] font-mono text-brand-muted">
-                {!isSidebarRailCollapsed && <span>Kebbi Cluster • 3 Core Routes</span>}
-              </div>
-            </div>
-
-            {/* Sticky Table Preview (8 cols) */}
-            <div className="lg:col-span-8 rounded-card border border-border bg-card overflow-hidden flex flex-col justify-between">
-              <div className="p-4 border-b border-border flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-medium text-foreground">Sticky Header Table Preview</span>
-                  <span className="text-[11px] font-mono text-muted-foreground">(Bulk Select & Hover)</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="relative">
-                    <input
-                      type="text"
-                      readOnly
-                      value="Argungu"
-                      className="h-8 pl-7 pr-3 text-xs font-normal rounded-control border border-border bg-background text-foreground w-36"
-                    />
-                    <IconSearch size={13} stroke={1.5} className="absolute left-2.5 top-2.5 text-muted-foreground" />
-                  </div>
-                  <button
-                    type="button"
-                    className="h-8 px-2.5 rounded-control border border-border bg-background text-xs font-medium text-muted-foreground flex items-center gap-1.5"
-                  >
-                    <IconAdjustmentsHorizontal size={14} stroke={1.5} />
-                    <span>Filter</span>
-                  </button>
-                </div>
-              </div>
-
-              <div className="overflow-x-auto max-h-56">
-                <table className="w-full text-left text-xs border-collapse">
-                  <thead className="bg-muted sticky top-0 z-10 text-muted-foreground font-medium text-[11px] uppercase tracking-wider border-b border-border">
-                    <tr>
-                      <th className="py-2 px-3 w-8">
-                        <input
-                          type="checkbox"
-                          checked={selectAll}
-                          onChange={(e) => setSelectAll(e.target.checked)}
-                          className="rounded-control border-border text-brand focus-visible:ring-2 focus-visible:ring-brand"
-                        />
-                      </th>
-                      <th className="py-2 px-3">Plot Code</th>
-                      <th className="py-2 px-3">Farmer</th>
-                      <th className="py-2 px-3">Water Depth</th>
-                      <th className="py-2 px-3">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
+                <div className="flex flex-col gap-3">
+                  <div className="flex flex-col gap-1">
+                    {!isRailCollapsed && (
+                      <span className="px-2.5 text-[10px] font-mono uppercase tracking-wider text-subtle">
+                        Workspaces
+                      </span>
+                    )}
                     {[
-                      { id: "plot-001", farmer: "Aminu Bello", depth: "-12.5 cm", status: "AWD COMPLIANT", type: "success" },
-                      { id: "plot-002", farmer: "Fatima Usman", depth: "-10.0 cm", status: "AWD COMPLIANT", type: "success" },
-                      { id: "plot-003", farmer: "Sanusi Garba", depth: "+4.8 cm", status: "FLOODING VIOLATION", type: "error" },
-                      { id: "plot-004", farmer: "Balarabe Yusuf", depth: "-82.0 cm", status: "SENSOR FAULT", type: "warning" },
-                    ].map((row) => (
-                      <tr
-                        key={row.id}
-                        onClick={() => setSelectedRowId(row.id)}
-                        className={`transition-colors duration-fast cursor-pointer ${
-                          selectedRowId === row.id
-                            ? "bg-brand-muted/40"
-                            : "hover:bg-muted/40"
-                        }`}
-                      >
-                        <td className="py-2.5 px-3">
-                          <input
-                            type="checkbox"
-                            checked={selectAll || selectedRowId === row.id}
-                            onChange={() => setSelectedRowId(row.id)}
-                            className="rounded-control border-border text-brand focus-visible:ring-2 focus-visible:ring-brand"
-                          />
-                        </td>
-                        <td className="py-2.5 px-3 font-mono font-medium text-foreground">{row.id}</td>
-                        <td className="py-2.5 px-3 font-normal text-muted-foreground">{row.farmer}</td>
-                        <td className="py-2.5 px-3 font-mono tabular-nums font-medium text-foreground">{row.depth}</td>
-                        <td className="py-2.5 px-3">
-                          <span
-                            className={`px-2 py-0.5 rounded-pill text-[10px] font-mono font-medium border border-border ${
-                              row.type === "success"
-                                ? "bg-status-success-bg text-status-success-fg"
-                                : row.type === "error"
-                                ? "bg-status-error-bg text-status-error-fg"
-                                : "bg-status-warning-bg text-status-warning-fg"
-                            }`}
-                          >
-                            {row.status}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                      { id: "dashboard", label: "Cooperative Hub", icon: IconBuildingCommunity },
+                      { id: "verifier", label: "MRV Verifier", icon: IconSatellite },
+                      { id: "finance", label: "Finance & Payouts", icon: IconCoins },
+                    ].map((item) => {
+                      const Icon = item.icon;
+                      const isActive = activeNavId === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => setActiveNavId(item.id)}
+                          title={isRailCollapsed ? item.label : undefined}
+                          className={cn(
+                            "relative flex items-center gap-2.5 px-3 py-2 rounded-control text-xs font-medium transition-brand cursor-pointer",
+                            isActive
+                              ? "bg-brand-muted text-brand"
+                              : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                            isRailCollapsed && "justify-center px-0"
+                          )}
+                        >
+                          {isActive && (
+                            <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-pill bg-brand" />
+                          )}
+                          <Icon size={16} stroke={1.5} className="shrink-0" />
+                          {!isRailCollapsed && <span className="truncate">{item.label}</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
 
-              <div className="p-3 border-t border-border bg-background text-[11px] font-mono text-muted-foreground flex items-center justify-between">
-                <span>Selected: {selectedRowId} (Argungu Rima Basin)</span>
-                <span>4 Plots Displayed</span>
+              <div className="pt-3 border-t border-border flex items-center justify-between text-xs text-muted-foreground">
+                <span className="inline-flex items-center gap-1.5">
+                  <IconSettings size={14} stroke={1.5} />
+                  {!isRailCollapsed && <span>Settings</span>}
+                </span>
+                {!isRailCollapsed && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <IconHelpCircle size={14} stroke={1.5} />
+                    <span>Support</span>
+                  </span>
+                )}
               </div>
             </div>
-          </div>
 
-          {/* Sub-Showcase B: All 4 Designed Data States (Side-by-Side) */}
-          <div className="space-y-3 pt-4">
-            <h3 className="text-xs font-mono font-medium uppercase tracking-wider text-muted-foreground">
-              Side-by-Side: The 4 Designed Data States
-            </h3>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              
-              {/* State 1: Loading Skeleton */}
-              <div className="rounded-card border border-border bg-card p-5 space-y-4">
-                <div className="flex items-center justify-between pb-2 border-b border-border">
-                  <span className="text-xs font-mono font-medium text-foreground">1 • Loading State</span>
-                  <span className="text-[10px] font-mono text-muted-foreground">Skeleton</span>
-                </div>
-                <div className="space-y-3 animate-pulse">
-                  <div className="h-4 bg-muted rounded-control w-3/4" />
-                  <div className="h-3 bg-muted rounded-control w-full" />
-                  <div className="h-14 bg-muted rounded-control w-full" />
-                  <div className="h-8 bg-muted rounded-control w-2/3" />
-                </div>
-                <p className="text-[11px] text-muted-foreground font-mono">
-                  Loading plots ledger from Kebbi cluster...
-                </p>
-              </div>
-
-              {/* State 2: Actionable Empty State */}
-              <div className="rounded-card border border-border bg-card p-5 space-y-4 flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between pb-2 border-b border-border">
-                    <span className="text-xs font-mono font-medium text-foreground">2 • Empty State</span>
-                    <span className="text-[10px] font-mono text-muted-foreground">Actionable CTA</span>
-                  </div>
-                  <div className="pt-3 text-center space-y-2">
-                    <div className="w-9 h-9 mx-auto rounded-control bg-muted flex items-center justify-center text-muted-foreground">
-                      <IconSearch size={18} stroke={1.5} />
-                    </div>
-                    <div className="text-xs font-medium text-foreground">No plots match filter</div>
-                    <p className="text-[11px] text-muted-foreground leading-relaxed">
-                      No parcels found in active search query. Reset filters to view union plots.
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  className="w-full h-8 px-3 rounded-control text-xs font-medium text-brand bg-brand-muted border border-border hover:bg-brand-muted/70 transition-colors"
-                >
-                  Reset Plot Filters
-                </button>
-              </div>
-
-              {/* State 3: Error State with Retry Button */}
-              <div className="rounded-card border border-border bg-card p-5 space-y-4 flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between pb-2 border-b border-border">
-                    <span className="text-xs font-mono font-medium text-foreground">3 • Error State</span>
-                    <span className="text-[10px] font-mono text-status-error-fg">Retry Button</span>
-                  </div>
-                  <div className="pt-3 text-center space-y-2">
-                    <div className="w-9 h-9 mx-auto rounded-control bg-status-error-bg flex items-center justify-center text-status-error-fg">
-                      <IconAlertOctagon size={18} stroke={1.5} />
-                    </div>
-                    <div className="text-xs font-medium text-foreground">Telemetry Stream Failed</div>
-                    <p className="text-[11px] text-muted-foreground leading-relaxed">
-                      API endpoint /observations/ timed out. The session may have expired.
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  className="w-full h-8 px-3 rounded-control text-xs font-medium text-status-error-fg bg-status-error-bg border border-border hover:bg-status-error-bg/70 transition-colors flex items-center justify-center gap-1.5"
-                >
-                  <IconRefresh size={14} stroke={1.5} />
-                  <span>Retry Connection</span>
-                </button>
-              </div>
-
-              {/* State 4: Populated State with Live / Stale Indicator */}
-              <div className="rounded-card border border-border bg-card p-5 space-y-4 flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between pb-2 border-b border-border">
-                    <span className="text-xs font-mono font-medium text-foreground">4 • Populated</span>
-                    <div className="flex items-center gap-1 text-[10px] font-mono text-brand">
-                      <span className="w-2 h-2 rounded-pill bg-brand animate-pulse" />
-                      <span>LIVE</span>
-                    </div>
-                  </div>
-                  <div className="pt-2 space-y-2 font-mono">
-                    <div className="text-xs text-muted-foreground">Plot: plot-001 • SENS-KB-001</div>
-                    <div className="text-xl font-medium text-brand tabular-nums">-12.5 cm</div>
-                    <div className="text-[11px] text-subtle">Safe AWD Aeration Active (Day 5)</div>
-                  </div>
-                </div>
-                <div className="p-2 rounded-control bg-background border border-border text-[10px] font-mono text-muted-foreground flex items-center justify-between">
-                  <span>Synced: 12m ago</span>
-                  <span className="text-brand">In-Situ Piezometer</span>
-                </div>
-              </div>
-
+            {/* Interactive 3D AWD Paddy Hydrology Specimen */}
+            <div className={isRailCollapsed ? "lg:col-span-10" : "lg:col-span-8"}>
+              <PaddyHydrology3D
+                waterLevelCm={depthCm}
+                plotId="plot-001"
+                radarState={depthCm > 0 ? "WET" : "DRY"}
+                interactive
+                onDepthChange={setDepthCm}
+              />
             </div>
           </div>
         </section>
 
-      </main>
+        {/* 5. Enterprise Data Table & 4 Designed States */}
+        <section id="enterprise-table" className="flex flex-col gap-6 pt-8 border-t border-border">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-2xl font-medium tracking-tight text-foreground">
+              Enterprise Data Table &amp; Four Designed States
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Sticky headers, keyboard row navigation, multi-column sorting, pinning, density toggle, bulk confirmation, and explicit loading/empty/error/populated states.
+            </p>
+          </div>
 
-      {/* Clean Modal Dialog Preview (No Backdrop Blur Clutter) */}
-      {isModalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-foreground/60 transition-opacity"
-        >
-          <div className="w-full max-w-md rounded-card border border-border bg-card p-6 shadow-xl space-y-5 animate-in fade-in duration-fast">
-            <div className="flex items-center justify-between pb-3 border-b border-border">
-              <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-control bg-accent-muted text-accent flex items-center justify-center">
-                  <IconPlus size={16} stroke={1.5} />
-                </div>
-                <h3 className="text-base font-medium text-foreground">Enroll New Paddy Plot</h3>
+          {tableNotice && (
+            <div className="px-4 py-2.5 rounded-control border border-brand/30 bg-brand-muted text-brand text-xs font-mono">
+              {tableNotice}
+            </div>
+          )}
+
+          <EnterpriseDataTable
+            title="Kebbi Enrolled Plots (Specimen)"
+            subtitle="Use ↑/↓ keys to focus rows, Space to select, and try Density or Columns controls."
+            data={SPECIMEN_ROWS}
+            columns={SPECIMEN_COLUMNS}
+            getRowId={(r) => r.id}
+            enableSelection
+            initialPinnedLeft={["id"]}
+            initialPageSize={5}
+            liveIndicator="LIVE"
+            liveLabel="4x Daily Telemetry"
+            searchPlaceholder="Filter plot or farmer..."
+            facetedFilter={{
+              columnId: "status",
+              label: "Compliance",
+              options: [
+                { value: "COMPLIANT", label: "AWD Compliant" },
+                { value: "NON_COMPLIANT", label: "Flooding" },
+                { value: "SENSOR_FAULT", label: "Fault" },
+              ],
+            }}
+            bulkActions={[
+              {
+                id: "inspect",
+                label: "Flag Selected for Audit",
+                variant: "danger",
+                confirmTitle: "Confirm Audit Flagging",
+                confirmDescription: (rows) =>
+                  `Flag ${rows.length} selected plot(s) for VVB field inspection?`,
+                confirmButtonLabel: "Confirm Flag",
+                onConfirm: (rows) => {
+                  setTableNotice(`Flagged ${rows.map((r) => r.id).join(", ")} for inspection.`);
+                },
+              },
+            ]}
+          />
+
+          {/* Side-by-Side 4 States */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="rounded-card border border-border bg-card p-5 flex flex-col gap-3">
+              <div className="text-xs font-mono font-medium text-foreground pb-2 border-b border-border">
+                1 • Loading State
               </div>
-              <button
-                type="button"
-                onClick={() => setIsModalOpen(false)}
-                className="p-1 rounded-control text-muted-foreground hover:text-foreground transition-colors"
-                aria-label="Close dialog"
-              >
-                <IconX size={16} stroke={1.5} />
-              </button>
+              <div className="flex flex-col gap-2.5 animate-pulse">
+                <div className="h-4 bg-muted rounded-control w-3/4" />
+                <div className="h-3 bg-muted rounded-control w-full" />
+                <div className="h-12 bg-muted rounded-control w-full" />
+              </div>
             </div>
 
-            <div className="space-y-4">
-              <div className="space-y-1">
-                <label className="block text-xs font-medium text-foreground">Parcel Name</label>
-                <input
-                  type="text"
-                  defaultValue="Argungu Basin Parcel D6"
-                  className="w-full h-9 px-3 text-xs rounded-control border border-border bg-card text-foreground"
-                />
+            <div className="rounded-card border border-border bg-card p-5 flex flex-col justify-between gap-3">
+              <div className="text-xs font-mono font-medium text-foreground pb-2 border-b border-border">
+                2 • Empty State
               </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="block text-xs font-medium text-foreground">Area (Hectares)</label>
-                  <input
-                    type="number"
-                    defaultValue="1.85"
-                    step="0.01"
-                    className="w-full h-9 px-3 text-xs font-mono tabular-nums rounded-control border border-border bg-card text-foreground"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="block text-xs font-medium text-foreground">Rice Variety</label>
-                  <input
-                    type="text"
-                    defaultValue="FARO 44"
-                    className="w-full h-9 px-3 text-xs rounded-control border border-border bg-card text-foreground"
-                  />
-                </div>
+              <div className="text-center flex flex-col items-center gap-1.5">
+                <IconSearch size={18} stroke={1.5} className="text-muted-foreground" />
+                <div className="text-xs font-medium text-foreground">No plots match filter</div>
+                <p className="text-[11px] text-muted-foreground">Reset filters to view union plots.</p>
               </div>
-
-              <div className="p-3 rounded-control bg-background border border-border text-xs text-muted-foreground space-y-1">
-                <div className="font-medium text-foreground">Cooperative Association</div>
-                <div>Enrolling under: Kebbi Green Rice Growers Union</div>
-              </div>
+              <Button variant="outline" size="sm" className="w-full">
+                Reset Plot Filters
+              </Button>
             </div>
 
-            <div className="pt-3 border-t border-border flex items-center justify-end gap-2.5">
-              <button
-                type="button"
-                onClick={() => setIsModalOpen(false)}
-                className="h-9 px-4 rounded-control text-xs font-medium text-foreground bg-card border border-border hover:bg-background transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsModalOpen(false)}
-                className="h-9 px-4 rounded-control text-xs font-medium text-accent-foreground bg-accent hover:bg-accent-hover transition-colors"
-              >
-                Confirm Enrollment
-              </button>
+            <div className="rounded-card border border-border bg-card p-5 flex flex-col justify-between gap-3">
+              <div className="text-xs font-mono font-medium text-foreground pb-2 border-b border-border">
+                3 • Error State
+              </div>
+              <div className="text-center flex flex-col items-center gap-1.5">
+                <IconAlertOctagon size={18} stroke={1.5} className="text-status-error-fg" />
+                <div className="text-xs font-medium text-foreground">Telemetry Stream Failed</div>
+                <p className="text-[11px] text-muted-foreground">Endpoint /observations/ timed out.</p>
+              </div>
+              <Button variant="danger" size="sm" className="w-full">
+                <IconRefresh size={14} stroke={1.5} />
+                <span>Retry Connection</span>
+              </Button>
+            </div>
+
+            <div className="rounded-card border border-border bg-card p-5 flex flex-col justify-between gap-3">
+              <div className="flex items-center justify-between pb-2 border-b border-border">
+                <span className="text-xs font-mono font-medium text-foreground">4 • Populated</span>
+                <span className="inline-flex items-center gap-1 text-[10px] font-mono text-brand">
+                  <span className="size-1.5 rounded-pill bg-brand animate-pulse" />
+                  LIVE
+                </span>
+              </div>
+              <div className="flex flex-col gap-1 font-mono">
+                <div className="text-xs text-muted-foreground">plot-001 • SENS-KB-001</div>
+                <div className="text-xl font-medium text-brand tabular-nums">-12.5 cm</div>
+                <div className="text-[11px] text-subtle">Safe AWD Aeration Active</div>
+              </div>
+              <div className="text-[10px] font-mono text-subtle pt-2 border-t border-border flex items-center justify-between">
+                <span>Synced 12m ago</span>
+                <IconCheck size={13} stroke={1.5} className="text-brand" />
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        </section>
+      </main>
+
+      <Dialog
+        open={isModalOpen}
+        onOpenChange={setIsModalOpen}
+        title="Enroll New Paddy Plot"
+        description="Register a smallholder parcel under Kebbi Green Rice Growers Union."
+      >
+        <FieldGroup>
+          <Field>
+            <FieldLabel htmlFor="ds-modal-parcel">Parcel Name</FieldLabel>
+            <Input id="ds-modal-parcel" defaultValue="Argungu Basin Parcel D6" />
+          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field>
+              <FieldLabel htmlFor="ds-modal-area">Area (ha)</FieldLabel>
+              <Input id="ds-modal-area" type="number" step="0.01" defaultValue="1.85" className="font-mono tabular-nums" />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="ds-modal-variety">Rice Variety</FieldLabel>
+              <Input id="ds-modal-variety" defaultValue="FARO 44" />
+            </Field>
+          </div>
+          <div className="pt-3 border-t border-border flex justify-end gap-2">
+            <Button variant="outline" size="sm" onClick={() => setIsModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button variant="accent" size="sm" onClick={() => setIsModalOpen(false)}>
+              Confirm Enrollment
+            </Button>
+          </div>
+        </FieldGroup>
+      </Dialog>
     </div>
   );
 }

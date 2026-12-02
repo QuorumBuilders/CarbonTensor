@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { IconChevronDown } from "@tabler/icons-react";
+import { Reveal } from "@/components/motion/MotionPrimitives";
 import { cn } from "@/lib/utils";
 
 interface FaqItem {
@@ -38,16 +39,16 @@ export function ClaimsFaq() {
   return (
     <section id="faq" className="py-16 sm:py-20 bg-background border-b border-border">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-10">
-        <div className="text-center flex flex-col gap-3">
+        <Reveal className="text-center flex flex-col gap-3">
           <h2 className="text-2xl sm:text-3xl font-medium tracking-tight text-foreground leading-[1.2]">
             Scientific standards, governance, and platform boundaries.
           </h2>
           <p className="text-base font-normal text-muted-foreground leading-relaxed">
             Clear separation between field telemetry collection, independent third-party audit, and registry issuance.
           </p>
-        </div>
+        </Reveal>
 
-        <div className="border-t border-border">
+        <Reveal delayMs={60} className="border-t border-border">
           {FAQ_ITEMS.map((item, index) => {
             const isOpen = openIndex === index;
             const panelId = `faq-panel-${index}`;
@@ -58,29 +59,36 @@ export function ClaimsFaq() {
                   aria-expanded={isOpen}
                   aria-controls={panelId}
                   onClick={() => setOpenIndex(isOpen ? null : index)}
-                  className="w-full py-5 text-left flex items-center justify-between gap-4 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded-control"
+                  className="w-full py-5 text-left flex items-center justify-between gap-4 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded-control group"
                 >
-                  <span className="text-sm sm:text-base font-medium text-foreground">
+                  <span className="text-sm sm:text-base font-medium text-foreground transition-brand group-hover:text-brand">
                     {item.q}
                   </span>
                   <IconChevronDown
                     size={16}
                     stroke={1.5}
                     className={cn(
-                      "text-muted-foreground shrink-0 transition-transform duration-fast",
+                      "text-muted-foreground shrink-0 transition-transform duration-base ease-brand",
                       isOpen && "rotate-180 text-brand"
                     )}
                   />
                 </button>
-                {isOpen && (
-                  <div id={panelId} className="pb-5 text-sm text-muted-foreground leading-relaxed">
-                    {item.a}
+                <div
+                  id={panelId}
+                  data-open={isOpen}
+                  aria-hidden={!isOpen}
+                  className="accordion-grid"
+                >
+                  <div className="accordion-inner">
+                    <div className="pb-5 text-sm text-muted-foreground leading-relaxed">
+                      {item.a}
+                    </div>
                   </div>
-                )}
+                </div>
               </div>
             );
           })}
-        </div>
+        </Reveal>
       </div>
     </section>
   );

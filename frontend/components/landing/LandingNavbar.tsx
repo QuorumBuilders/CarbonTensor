@@ -26,9 +26,9 @@ export function LandingNavbar() {
   return (
     <header
       className={cn(
-        "sticky top-0 z-40 w-full transition-brand",
+        "sticky top-0 z-40 w-full transition-brand-slow",
         isScrolled
-          ? "bg-card border-b border-border"
+          ? "bg-card/95 backdrop-blur-sm border-b border-border"
           : "bg-background/90 border-b border-transparent"
       )}
     >
@@ -37,9 +37,9 @@ export function LandingNavbar() {
           <div className="flex items-center gap-3">
             <Link
               href="/"
-              className="flex items-center gap-2.5 rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+              className="group flex items-center gap-2.5 rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
             >
-              <div className="size-8 rounded-control bg-brand flex items-center justify-center text-brand-foreground">
+              <div className="size-8 rounded-control bg-brand flex items-center justify-center text-brand-foreground transition-transform duration-fast group-hover:scale-105">
                 <IconLeaf size={17} stroke={1.5} />
               </div>
               <span className="font-medium text-base tracking-tight text-foreground">
@@ -59,7 +59,7 @@ export function LandingNavbar() {
               <a
                 key={link.label}
                 href={link.href}
-                className="hover:text-foreground transition-brand py-1"
+                className="relative hover:text-foreground transition-brand py-1"
               >
                 {link.label}
               </a>
@@ -89,6 +89,7 @@ export function LandingNavbar() {
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            aria-expanded={mobileMenuOpen}
             aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
             className="md:hidden size-11 rounded-control text-muted-foreground hover:text-foreground hover:bg-muted flex items-center justify-center transition-brand"
           >
@@ -96,36 +97,45 @@ export function LandingNavbar() {
           </button>
         </div>
 
-        {mobileMenuOpen && (
-          <div className="md:hidden py-4 border-t border-border flex flex-col gap-2">
-            {navLinks.map((link) => (
-              <a
-                key={link.label}
-                href={link.href}
-                onClick={() => setMobileMenuOpen(false)}
-                className="min-h-[44px] px-3 rounded-control text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted flex items-center"
-              >
-                {link.label}
-              </a>
-            ))}
-            <div className="pt-2 border-t border-border grid grid-cols-2 gap-2">
-              <Link
-                href="/auth/login"
-                onClick={() => setMobileMenuOpen(false)}
-                className="h-11 rounded-control border border-border bg-card text-xs font-medium text-foreground flex items-center justify-center"
-              >
-                Sign In
-              </Link>
-              <Link
-                href="/dashboard"
-                onClick={() => setMobileMenuOpen(false)}
-                className="h-11 rounded-control bg-brand text-brand-foreground text-xs font-medium flex items-center justify-center"
-              >
-                Open Portal
-              </Link>
+        <div
+          className="md:hidden accordion-grid"
+          data-open={mobileMenuOpen}
+          aria-hidden={!mobileMenuOpen}
+        >
+          <div className="accordion-inner">
+            <div className="py-4 border-t border-border flex flex-col gap-2">
+              {navLinks.map((link) => (
+                <a
+                  key={link.label}
+                  href={link.href}
+                  tabIndex={mobileMenuOpen ? 0 : -1}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="min-h-[44px] px-3 rounded-control text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-brand flex items-center"
+                >
+                  {link.label}
+                </a>
+              ))}
+              <div className="pt-2 border-t border-border grid grid-cols-2 gap-2">
+                <Link
+                  href="/auth/login"
+                  tabIndex={mobileMenuOpen ? 0 : -1}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="h-11 rounded-control border border-border bg-card text-xs font-medium text-foreground hover:bg-muted transition-brand flex items-center justify-center"
+                >
+                  Sign In
+                </Link>
+                <Link
+                  href="/dashboard"
+                  tabIndex={mobileMenuOpen ? 0 : -1}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="h-11 rounded-control bg-brand text-brand-foreground hover:bg-brand-hover transition-brand text-xs font-medium flex items-center justify-center"
+                >
+                  Open Portal
+                </Link>
+              </div>
             </div>
           </div>
-        )}
+        </div>
       </div>
     </header>
   );

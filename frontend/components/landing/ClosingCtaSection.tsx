@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { IconArrowRight } from "@tabler/icons-react";
+import { Reveal } from "@/components/motion/MotionPrimitives";
 
 export function ClosingCtaSection() {
   return (
@@ -7,7 +8,7 @@ export function ClosingCtaSection() {
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_100%,rgba(11,77,37,0.06)_0%,transparent_65%)] pointer-events-none" />
       <div className="absolute inset-0 bg-[linear-gradient(to_right,var(--border)_1px,transparent_1px),linear-gradient(to_bottom,var(--border)_1px,transparent_1px)] bg-[size:4rem_4rem] opacity-25 pointer-events-none" />
 
-      <div className="relative max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center flex flex-col items-center gap-5">
+      <Reveal className="relative max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center flex flex-col items-center gap-5">
         <h2 className="text-2xl sm:text-3xl font-medium tracking-tight text-foreground leading-[1.2]">
           Ready to inspect the Kebbi cooperative telemetry and audit dossier?
         </h2>
@@ -34,7 +35,7 @@ export function ClosingCtaSection() {
             <span>Review Verifier Dossier</span>
           </Link>
         </div>
-      </div>
+      </Reveal>
     </section>
   );
 }

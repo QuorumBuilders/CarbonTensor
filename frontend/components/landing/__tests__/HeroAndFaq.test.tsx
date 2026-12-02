@@ -15,16 +15,24 @@ describe("Landing HeroSection & ClaimsFaq", () => {
     expect(screen.getAllByText("+5.0 cm").length).toBeGreaterThanOrEqual(1);
   });
 
-  it("renders ClaimsFaq with first answer open and toggles subsequent answers", () => {
-    render(<ClaimsFaq />);
+  it("renders ClaimsFaq with smooth accordion data-open state transitions", () => {
+    const { container } = render(<ClaimsFaq />);
 
     const buttons = screen.getAllByRole("button");
+    const panel0 = container.querySelector("#faq-panel-0");
+    const panel1 = container.querySelector("#faq-panel-1");
+
     expect(buttons[0]).toHaveAttribute("aria-expanded", "true");
     expect(buttons[1]).toHaveAttribute("aria-expanded", "false");
+    expect(panel0).toHaveAttribute("data-open", "true");
+    expect(panel1).toHaveAttribute("data-open", "false");
+    expect(panel1).toHaveAttribute("aria-hidden", "true");
 
     fireEvent.click(buttons[1]);
     expect(buttons[1]).toHaveAttribute("aria-expanded", "true");
     expect(buttons[0]).toHaveAttribute("aria-expanded", "false");
+    expect(panel1).toHaveAttribute("data-open", "true");
+    expect(panel1).toHaveAttribute("aria-hidden", "false");
+    expect(panel0).toHaveAttribute("data-open", "false");
   });
 });
-

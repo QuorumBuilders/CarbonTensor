@@ -61,7 +61,8 @@ function WaterColumn({
     invalidate();
   }, [targetCm, invalidate]);
 
-  useFrame((state, delta) => {
+  useFrame((state, rawDelta) => {
+    const delta = Math.min(rawDelta, 0.05);
     const goalY = cmToWorldY(targetCm);
     const diff = goalY - currentY.current;
     const settling = Math.abs(diff) > 0.002;
@@ -109,7 +110,7 @@ function WaterColumn({
         position={[0, cmToWorldY(targetCm), 0]}
         rotation-x={-Math.PI / 2}
       >
-        <planeGeometry args={[2.16, 1.46, 20, 14]} />
+        <planeGeometry args={[2.16, 1.46, 24, 18]} />
         <shaderMaterial
           ref={shaderRef}
           transparent
@@ -118,12 +119,17 @@ function WaterColumn({
             uniform float uTime;
             uniform float uReduced;
             varying vec2 vUv;
+            varying float vElevation;
             void main() {
               vUv = uv;
               vec3 pos = position;
               if (uReduced < 0.5) {
-                pos.z += sin(pos.x * 5.0 + uTime * 2.0) * 0.012
-                       + cos(pos.y * 4.0 + uTime * 1.6) * 0.012;
+                float waveA = sin(pos.x * 5.2 + uTime * 2.1) * 0.015;
+                float waveB = cos(pos.y * 4.4 + uTime * 1.7) * 0.014;
+                pos.z += waveA + waveB;
+                vElevation = waveA + waveB;
+              } else {
+                vElevation = 0.0;
               }
               gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
             }
@@ -131,10 +137,12 @@ function WaterColumn({
           fragmentShader={/* glsl */ `
             uniform vec3 uColor;
             varying vec2 vUv;
+            varying float vElevation;
             void main() {
-              float ring = smoothstep(0.08, 0.22, length(vUv - 0.5));
-              vec3 tint = mix(uColor * 1.15, uColor, ring);
-              gl_FragColor = vec4(tint, 0.52);
+              float ring = smoothstep(0.08, 0.24, length(vUv - 0.5));
+              float crest = clamp(vElevation * 16.0 + 0.5, 0.0, 1.0);
+              vec3 tint = mix(uColor * 1.22, uColor * 0.96, ring) + crest * 0.08;
+              gl_FragColor = vec4(tint, 0.54);
               #include <tonemapping_fragment>
               #include <colorspace_fragment>
             }
@@ -145,35 +153,101 @@ function WaterColumn({
   );
 }
 
+const BUBBLE_SEEDS: { x: number; z: number; phase: number; speed: number; radius: number }[] = [
+  { x: -0.65, z: 0.25, phase: 0.0, speed: 0.42, radius: 0.044 },
+  { x: -0.25, z: -0.2, phase: 1.4, speed: 0.36, radius: 0.036 },
+  { x: 0.45, z: 0.3, phase: 2.3, speed: 0.48, radius: 0.048 },
+  { x: 0.72, z: -0.28, phase: 3.1, speed: 0.39, radius: 0.038 },
+  { x: -0.4, z: -0.34, phase: 0.8, speed: 0.44, radius: 0.034 },
+];
+
 function MethaneIndicators({
   waterLevelCm,
   palette,
+  reducedMotion,
+  isActive,
 }: {
   waterLevelCm: number;
   palette: SceneTokenPalette;
+  reducedMotion: boolean;
+  isActive: boolean;
 }) {
   const active = waterLevelCm > 0;
-  const positions: [number, number, number][] = useMemo(
-    () => [
-      [-0.65, 0.56, 0.25],
-      [-0.25, 0.68, -0.2],
-      [0.45, 0.62, 0.3],
-      [0.72, 0.52, -0.28],
-    ],
-    []
-  );
+  const bubbleRefs = useRef<(THREE.Mesh | null)[]>([]);
+
+  useFrame((state) => {
+    if (!active || reducedMotion || !isActive) return;
+    const t = state.clock.elapsedTime;
+    const surfaceY = cmToWorldY(waterLevelCm) + 0.42;
+
+    for (let i = 0; i < BUBBLE_SEEDS.length; i++) {
+      const mesh = bubbleRefs.current[i];
+      if (!mesh) continue;
+      const seed = BUBBLE_SEEDS[i];
+      const cycle = ((t * seed.speed + seed.phase) % 1.0);
+      mesh.position.y = 0.28 + cycle * Math.max(0.28, surfaceY - 0.28);
+      mesh.position.x = seed.x + Math.sin(t * 2.1 + seed.phase) * 0.035;
+      const s = 0.75 + Math.sin(cycle * Math.PI) * 0.45;
+      mesh.scale.setScalar(s);
+    }
+  });
 
   if (!active) return null;
 
   return (
     <group>
-      {positions.map((pos, idx) => (
-        <mesh key={idx} position={pos}>
-          <sphereGeometry args={[0.045, 12, 12]} />
-          <meshStandardMaterial color={palette.accent} roughness={0.3} />
+      {BUBBLE_SEEDS.map((seed, idx) => (
+        <mesh
+          key={idx}
+          ref={(el) => {
+            bubbleRefs.current[idx] = el;
+          }}
+          position={[seed.x, 0.56, seed.z]}
+        >
+          <sphereGeometry args={[seed.radius, 12, 12]} />
+          <meshStandardMaterial
+            color={palette.accent}
+            roughness={0.25}
+            transparent
+            opacity={0.85}
+          />
         </mesh>
       ))}
     </group>
+  );
+}
+
+function RadarSweepRing({
+  radarState,
+  palette,
+  reducedMotion,
+  isActive,
+}: {
+  radarState?: "WET" | "DRY";
+  palette: SceneTokenPalette;
+  reducedMotion: boolean;
+  isActive: boolean;
+}) {
+  const ringRef = useRef<THREE.Mesh>(null);
+
+  useFrame((state) => {
+    if (!radarState || reducedMotion || !isActive || !ringRef.current) return;
+    const t = state.clock.elapsedTime;
+    const cycle = (t * 0.35) % 1.0;
+    ringRef.current.position.y = 0.92 - cycle * 1.1;
+    const pulseScale = 0.94 + Math.sin(cycle * Math.PI) * 0.1;
+    ringRef.current.scale.set(pulseScale, pulseScale, 1);
+  });
+
+  if (!radarState) return null;
+
+  const sweepHex = radarState === "WET" ? palette.accent : palette.brand;
+
+  return (
+    <mesh ref={ringRef} position={[0, 0.72, 0]} rotation-x={Math.PI / 2}>
+      <torusGeometry args={[1.18, 0.012, 8, 48]} />
+      <meshBasicMaterial color={sweepHex} transparent opacity={0.42} />
+    </mesh>
   );
 }
 
@@ -192,6 +266,21 @@ function PaddyCutawayGroup({
 }) {
   const thresholdY = cmToWorldY(-15);
   const soilDatumY = cmToWorldY(0);
+  const stemsGroupRef = useRef<THREE.Group>(null);
+  const beaconRef = useRef<THREE.Mesh>(null);
+
+  useFrame((state) => {
+    if (reducedMotion || !isActive) return;
+    const t = state.clock.elapsedTime;
+    if (stemsGroupRef.current) {
+      stemsGroupRef.current.rotation.z = Math.sin(t * 1.35) * 0.025;
+      stemsGroupRef.current.rotation.x = Math.cos(t * 1.05) * 0.015;
+    }
+    if (beaconRef.current) {
+      const pulse = 1 + Math.sin(t * 3.0) * 0.14;
+      beaconRef.current.scale.setScalar(pulse);
+    }
+  });
 
   return (
     <group position={[0, 0.15, 0]}>
@@ -247,7 +336,7 @@ function PaddyCutawayGroup({
           <meshStandardMaterial color={palette.brand} roughness={0.35} />
         </mesh>
         {/* Telemetry Node Indicator */}
-        <mesh position={[0, 1.12, 0]}>
+        <mesh ref={beaconRef} position={[0, 1.12, 0]}>
           <sphereGeometry args={[0.055, 16, 16]} />
           <meshStandardMaterial
             color={radarState === "WET" ? palette.accent : palette.brand}
@@ -256,18 +345,20 @@ function PaddyCutawayGroup({
         </mesh>
       </group>
 
-      {/* Rice Stems (Simple geometric stalks in root zone) */}
-      {[
-        [-0.7, 0.55, 0.35],
-        [-0.55, 0.52, -0.35],
-        [0.62, 0.56, 0.32],
-        [0.75, 0.5, -0.25],
-      ].map(([x, y, z], idx) => (
-        <mesh key={idx} position={[x, y, z]}>
-          <cylinderGeometry args={[0.025, 0.035, 0.45, 8]} />
-          <meshStandardMaterial color={palette.brand} roughness={0.7} />
-        </mesh>
-      ))}
+      {/* Rice Stems (Gentle breeze sway in root zone) */}
+      <group ref={stemsGroupRef}>
+        {[
+          [-0.7, 0.55, 0.35],
+          [-0.55, 0.52, -0.35],
+          [0.62, 0.56, 0.32],
+          [0.75, 0.5, -0.25],
+        ].map(([x, y, z], idx) => (
+          <mesh key={idx} position={[x, y, z]}>
+            <cylinderGeometry args={[0.025, 0.035, 0.45, 8]} />
+            <meshStandardMaterial color={palette.brand} roughness={0.7} />
+          </mesh>
+        ))}
+      </group>
 
       <WaterColumn
         targetCm={waterLevelCm}
@@ -276,7 +367,19 @@ function PaddyCutawayGroup({
         isActive={isActive}
       />
 
-      <MethaneIndicators waterLevelCm={waterLevelCm} palette={palette} />
+      <MethaneIndicators
+        waterLevelCm={waterLevelCm}
+        palette={palette}
+        reducedMotion={reducedMotion}
+        isActive={isActive}
+      />
+
+      <RadarSweepRing
+        radarState={radarState}
+        palette={palette}
+        reducedMotion={reducedMotion}
+        isActive={isActive}
+      />
     </group>
   );
 }
@@ -288,10 +391,11 @@ export function PaddyHydrologyScene({
   isActive,
 }: PaddyHydrologySceneProps) {
   const palette = useMemo(() => readCssThemeColors(), []);
+  const shouldAnimate = isActive && !reducedMotion;
 
   return (
     <Canvas
-      frameloop="demand"
+      frameloop={shouldAnimate ? "always" : "demand"}
       dpr={[1, 1.5]}
       camera={{ position: [3.0, 2.0, 3.4], fov: 38 }}
       gl={{ antialias: true, alpha: true, powerPreference: "low-power" }}
@@ -313,10 +417,11 @@ export function PaddyHydrologyScene({
         enableZoom={false}
         enableDamping
         dampingFactor={0.08}
+        autoRotate={shouldAnimate}
+        autoRotateSpeed={0.45}
         minPolarAngle={Math.PI / 5}
         maxPolarAngle={Math.PI / 2.15}
       />
     </Canvas>
   );
 }
-

@@ -16,6 +16,12 @@ export function PaddyHydrologyFallbackSvg({
   const surfaceY = 74; // 0 cm soil datum
   const thresholdY = 120; // -15 cm AWD target
   const waterY = surfaceY - (clamped / 10) * 30;
+  const clampedWaterY = Math.min(waterY, 196);
+  const waterHeight = Math.max(0, 196 - clampedWaterY);
+  const pipeWaterY = Math.max(38, waterY);
+  const pipeWaterHeight = Math.max(0, 194 - pipeWaterY);
+  const waterColor =
+    classification.regime === "FLOODED" ? "var(--accent)" : "var(--brand)";
 
   return (
     <div
@@ -54,15 +60,12 @@ export function PaddyHydrologyFallbackSvg({
         {/* Water column fill */}
         <rect
           x="20"
-          y={Math.min(waterY, 196)}
+          y={clampedWaterY}
           width="320"
-          height={Math.max(0, 196 - Math.min(waterY, 196))}
-          fill={
-            classification.regime === "FLOODED"
-              ? "var(--accent)"
-              : "var(--brand)"
-          }
+          height={waterHeight}
+          fill={waterColor}
           fillOpacity="0.16"
+          className="transition-all duration-base ease-brand"
         />
 
         {/* Waterline */}
@@ -71,12 +74,9 @@ export function PaddyHydrologyFallbackSvg({
           y1={waterY}
           x2="340"
           y2={waterY}
-          stroke={
-            classification.regime === "FLOODED"
-              ? "var(--accent)"
-              : "var(--brand)"
-          }
+          stroke={waterColor}
           strokeWidth="2"
+          className="transition-all duration-base ease-brand"
         />
 
         {/* Soil datum (0 cm) */}
@@ -133,15 +133,12 @@ export function PaddyHydrologyFallbackSvg({
         />
         <rect
           x="166"
-          y={Math.max(38, waterY)}
+          y={pipeWaterY}
           width="28"
-          height={Math.max(0, 194 - Math.max(38, waterY))}
-          fill={
-            classification.regime === "FLOODED"
-              ? "var(--accent)"
-              : "var(--brand)"
-          }
+          height={pipeWaterHeight}
+          fill={waterColor}
           fillOpacity="0.35"
+          className="transition-all duration-base ease-brand"
         />
         {[90, 108, 126, 144, 162, 180].map((cy) => (
           <g key={cy}>

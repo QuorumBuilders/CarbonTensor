@@ -51,7 +51,7 @@ export function DropdownMenu({
         <div
           role="menu"
           className={cn(
-            "absolute top-full mt-1.5 z-40 min-w-52 rounded-card border border-border bg-card p-1.5 shadow-lg",
+            "absolute top-full mt-1.5 z-40 min-w-52 rounded-card border border-border bg-card p-1.5 shadow-lg animate-popover-in",
             align === "right" ? "right-0" : "left-0"
           )}
         >

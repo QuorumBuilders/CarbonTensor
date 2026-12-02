@@ -39,12 +39,12 @@ export function Dialog({
       role="dialog"
       aria-modal="true"
       aria-labelledby="dialog-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-foreground/55 transition-opacity duration-base ease-brand"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-foreground/55 backdrop-blur-[1px] animate-dialog-backdrop"
       onClick={() => onOpenChange(false)}
     >
       <div
         className={cn(
-          "w-full max-w-lg rounded-card border border-border bg-card p-6 text-foreground shadow-xl",
+          "w-full max-w-lg rounded-card border border-border bg-card p-6 text-foreground shadow-xl animate-dialog-panel",
           className
         )}
         onClick={(e) => e.stopPropagation()}
@@ -115,9 +115,9 @@ export function AlertDialog({
       aria-modal="true"
       aria-labelledby="alert-dialog-title"
       aria-describedby="alert-dialog-desc"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-foreground/60 transition-opacity duration-base ease-brand"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-foreground/60 backdrop-blur-[1px] animate-dialog-backdrop"
     >
-      <div className="w-full max-w-md rounded-card border border-border bg-card p-6 text-foreground shadow-xl flex flex-col gap-4">
+      <div className="w-full max-w-md rounded-card border border-border bg-card p-6 text-foreground shadow-xl flex flex-col gap-4 animate-dialog-panel">
         <div className="space-y-1.5">
           <h2 id="alert-dialog-title" className="text-lg font-medium text-foreground">
             {title}
